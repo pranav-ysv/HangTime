@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cliffhanger (skeleton)</title>
+<!-- Deliberately unstyled. The real design comes after design input. -->
+</head>
+<body>
+<h1>Cliffhanger: skeleton dashboard</h1>
+<p id="status">Loading...</p>
+<p><label>Day <input type="date" id="day"></label></p>
+
+<h2>Cliffhanger vs. no cliffhanger</h2>
+<table border="1" id="summary"></table>
+
+<h2>Breaks</h2>
+<table border="1" id="breaks"></table>
+
+<h2>Work blocks</h2>
+<table border="1" id="blocks"></table>
+
+<h2>Places (networks)</h2>
+<table border="1" id="places"></table>
+
+<script>
+const $ = id => document.getElementById(id);
+const clock = t => t ? new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "";
+const mins = s => s == null ? "-" : (s / 60).toFixed(1) + " min";
+const secs = s => s == null ? "did not resume" : Math.round(s) + " s";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function table(el, head, rows) {
+  el.innerHTML = "<tr>" + head.map(h => `<th>${h}</th>`).join("") + "</tr>" +
+    rows.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join("") + "</tr>").join("");
+}
+
+async function load() {
+  const st = await (await fetch("/api/status")).json();
+  $("status").textContent = `${st.samples} samples logged. Last: ${st.last_ts ? new Date(st.last_ts*1000).toLocaleString() : "none yet"}`;
+
+  const date = $("day").value;
+  const d = await (await fetch("/api/day" + (date ? "?date=" + date : ""))).json();
+
+  const s = d.summary;
+  table($("summary"), ["", "Breaks", "Got back to the task", "Median time to get back"], [
+    ["With cliffhanger", s.with_cliffhanger.breaks, s.with_cliffhanger.resumed, secs(s.with_cliffhanger.median_lag_s)],
+    ["Without", s.without_cliffhanger.breaks, s.without_cliffhanger.resumed, secs(s.without_cliffhanger.median_lag_s)],
+  ]);
+
+  table($("breaks"), ["Left", "Back", "Away", "Was in", "Cliffhanger", "Time to get back"],
+    d.breaks.map(b => [clock(b.start), clock(b.end), mins(b.seconds),
+      esc(b.app) + (b.title ? " | " + esc(b.title) : ""),
+      b.cliffhanger ? esc(b.cliffhanger.note) : "", secs(b.lag_s)]));
+
+  table($("blocks"), ["From", "To", "Length", "Main app", "Apps"],
+    d.blocks.map(b => [clock(b.start), clock(b.end), mins(b.seconds), esc(b.top_app),
+      Object.entries(b.apps).slice(0, 5).map(([a, t]) => `${esc(a)} ${mins(t)}`).join(", ")]));
+
+  const places = await (await fetch("/api/places")).json();
+  table($("places"), ["Network", "Name", "Samples", "Last seen", ""],
+    places.map(p => [p.net_id, esc(p.label || ""), p.n, new Date(p.last_seen*1000).toLocaleString(),
+      `<button onclick="nameIt('${p.net_id}')">Name it</button>`]));
+}
+
+async function nameIt(id) {
+  const label = prompt("Name this place (e.g. dorm, home):");
+  if (!label) return;
+  await fetch("/api/places", {method: "POST", body: JSON.stringify({net_id: id, label})});
+  load();
+}
+
+$("day").addEventListener("change", load);
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
