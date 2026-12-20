@@ -56,5 +56,3 @@ cliffhanger/
 tests/             tests on made-up data
 docs/DESIGN.md     the science, the plan, and the decisions that are Pranav's
 ```
-
-Built with AI coding tools (Claude) from Pranav's idea and direction.
