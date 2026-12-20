@@ -51,11 +51,12 @@ class Logger:
         if self.paused:
             return None
         ts = time.time()
-        app, bundle, title = sensors.frontmost_window()
+        app, bundle, raw_title = sensors.frontmost_window()
         idle = sensors.idle_seconds()
-        title = privacy.clean_title(app, title)
+        title = privacy.clean_title(app, raw_title)
+        site = privacy.clean_site(app, raw_title, sensors.current_site(bundle))
         sample = dict(ts=ts, app=app, bundle=bundle, title=title, idle_s=idle,
-                      net_id=sensors.network_id(), on_ac=sensors.on_ac_power())
+                      net_id=sensors.network_id(), on_ac=sensors.on_ac_power(), site=site)
         store.add_sample(self.con, **sample)
         self.last = sample
         return self.presence.update(ts, idle)
@@ -68,6 +69,6 @@ def run_headless():
     while True:
         event = lg.tick()
         s = lg.last
-        print(f"{time.strftime('%H:%M:%S')}  idle {s['idle_s'] or 0:5.0f}s  {s['app']}  |  {s['title']}"
+        print(f"{time.strftime('%H:%M:%S')}  idle {s['idle_s'] or 0:5.0f}s  {s['app']}  {s['site'] or ''}  |  {s['title']}"
               + (f"   <- {event}" if event else ""))
         time.sleep(config.SAMPLE_EVERY_S)

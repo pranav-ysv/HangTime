@@ -1,11 +1,11 @@
 """
 Puts the pieces together for a time window: blocks, breaks, which breaks had a
-cliffhanger, and the resumption lag after each one.
+cliffhanger, and how quickly he refocused after each one.
 """
 import statistics
 
 from . import config, store
-from .resume import resumption_lag
+from .resume import refocus, resumption_lag
 from .sessions import find_blocks, find_breaks
 
 
@@ -23,22 +23,32 @@ def analyze(samples, cliffhangers):
     breaks = attach_cliffhangers(find_breaks(samples), cliffhangers)
     for b in breaks:
         c = b["cliffhanger"]
-        if c and c.get("app"):
-            b["lag_s"] = resumption_lag(b, samples, c["app"], c["title"])
-        else:
-            b["lag_s"] = resumption_lag(b, samples)
-        b["resumed"] = b["lag_s"] is not None
+        # The task he left: what he named in the cliffhanger if he wrote one, else what was on screen.
+        before = (dict(app=c["app"], title=c.get("title"), site=c.get("site")) if c and c.get("app")
+                  else dict(app=b["app"], title=b["title"], site=b.get("site")))
+        b.update(refocus(b, samples, before))
+        # Kept for reference: time until the same app/window is in front again.
+        b["lag_s"] = resumption_lag(b, samples, before["app"], before["title"])
     blocks = find_blocks(samples, breaks)
     return {"blocks": blocks, "breaks": breaks, "summary": summarize(breaks)}
 
 
+def _median(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+
 def summarize(breaks):
     def stats(group):
-        lags = [b["lag_s"] for b in group if b["lag_s"] is not None]
+        settled = [b for b in group if b["settle_s"] is not None]
+        judged = [b for b in settled if b["on_task"] is not None]
         return {
             "breaks": len(group),
-            "resumed": len(lags),
-            "median_lag_s": statistics.median(lags) if lags else None,
+            "settled": len(settled),
+            "median_settle_s": _median([b["settle_s"] for b in group]),
+            "median_switches": _median([b["switches"] for b in group]),
+            "back_on_same_task": sum(1 for b in judged if b["on_task"]),
+            "judged": len(judged),
         }
     cued = [b for b in breaks if b["cliffhanger"]]
     uncued = [b for b in breaks if not b["cliffhanger"]]

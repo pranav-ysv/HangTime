@@ -89,8 +89,9 @@ class Cliffhangers(unittest.TestCase):
         self.assertEqual(len(out["breaks"]), 2)
         self.assertIsNotNone(out["breaks"][0]["cliffhanger"])
         self.assertIsNone(out["breaks"][1]["cliffhanger"])
-        self.assertAlmostEqual(out["summary"]["with_cliffhanger"]["median_lag_s"], 0, delta=STEP)
-        self.assertAlmostEqual(out["summary"]["without_cliffhanger"]["median_lag_s"], 120, delta=STEP)
+        self.assertAlmostEqual(out["summary"]["with_cliffhanger"]["median_settle_s"], 0, delta=STEP)
+        self.assertAlmostEqual(out["summary"]["without_cliffhanger"]["median_settle_s"], 120, delta=STEP)
+        self.assertEqual(out["summary"]["without_cliffhanger"]["median_switches"], 1)
 
 
 class LivePresence(unittest.TestCase):
@@ -106,6 +107,74 @@ class LivePresence(unittest.TestCase):
         p = Presence()
         p.update(0, 0)
         self.assertEqual(p.update(1000, 0), "returned")
+
+
+def web(t0, seconds, site, title="page"):
+    """Active in Safari on one website."""
+    return [dict(ts=t0 + i * STEP, app="Safari", title=title, site=site, idle_s=1.0, net_id="dorm")
+            for i in range(int(seconds // STEP))]
+
+
+def web_away(t0, seconds, site):
+    return [dict(ts=t0 + i * STEP, app="Safari", title="page", site=site, idle_s=float(i * STEP), net_id="dorm")
+            for i in range(int(seconds // STEP))]
+
+
+class Refocus(unittest.TestCase):
+    """Yesterday's real problem: everything in Safari, so 'same app' said he was back instantly."""
+
+    def test_hunting_around_before_settling(self):
+        s = web(0, 600, "canvas.ncssm.edu")
+        s += web_away(600, 600, "canvas.ncssm.edu")
+        s += web(1200, 30, "youtube.com") + web(1230, 30, "gmail.com") + web(1260, 30, "youtube.com")
+        s += web(1290, 400, "canvas.ncssm.edu")
+        out = analysis.analyze(s, [])
+        b = out["breaks"][0]
+        self.assertAlmostEqual(b["lag_s"], 0, delta=STEP)          # old measure: misleadingly instant
+        self.assertAlmostEqual(b["settle_s"], 90, delta=2 * STEP)  # new: 90 s of hunting first
+        self.assertEqual(b["switches"], 3)
+        self.assertTrue(b["on_task"])
+
+    def test_settles_on_a_different_task(self):
+        s = web(0, 600, "canvas.ncssm.edu") + web_away(600, 600, "canvas.ncssm.edu")
+        s += web(1200, 400, "youtube.com")
+        b = analysis.analyze(s, [])["breaks"][0]
+        self.assertFalse(b["on_task"])
+
+    def test_never_settles(self):
+        s = web(0, 600, "a.com") + web_away(600, 600, "a.com")
+        for i in range(30):
+            s += web(1200 + i * 60, 60, "a.com" if i % 2 else "b.com")
+        b = analysis.analyze(s, [])["breaks"][0]
+        self.assertIsNone(b["settle_s"])
+        self.assertGreater(b["switches"], 3)
+
+    def test_cliffhanger_site_is_the_target(self):
+        s = web(0, 600, "youtube.com") + web_away(600, 600, "youtube.com") + web(1200, 400, "docs.google.com")
+        cliff = [dict(id=1, ts=590, note="finish intro paragraph", app="Safari", title="page", site="docs.google.com")]
+        b = analysis.analyze(s, cliff)["breaks"][0]
+        self.assertTrue(b["on_task"])
+
+
+class Privacy(unittest.TestCase):
+    def test_site_dropped_with_private_window(self):
+        from cliffhanger.privacy import clean_site
+        self.assertIsNone(clean_site("Safari", "Private Browsing - Safari", "example.com"))
+        self.assertEqual(clean_site("Safari", "Calculus HW", "canvas.ncssm.edu"), "canvas.ncssm.edu")
+
+    def test_old_database_gets_site_column(self):
+        import sqlite3, tempfile, os
+        from cliffhanger import store
+        path = os.path.join(tempfile.mkdtemp(), "old.db")
+        old = sqlite3.connect(path)
+        old.execute("CREATE TABLE samples (id INTEGER PRIMARY KEY, ts REAL NOT NULL, app TEXT, bundle TEXT, title TEXT, idle_s REAL, net_id TEXT, on_ac INTEGER)")
+        old.execute("CREATE TABLE cliffhangers (id INTEGER PRIMARY KEY, ts REAL NOT NULL, note TEXT NOT NULL, app TEXT, title TEXT, returned_ts REAL, shown INTEGER DEFAULT 0)")
+        old.execute("INSERT INTO samples (ts, app) VALUES (1, 'Safari')")
+        old.commit(); old.close()
+        con = store.connect(path)
+        store.add_sample(con, 2, "Safari", "com.apple.Safari", "t", 0, "n", True, site="x.com")
+        store.add_cliffhanger(con, "next", "Safari", "t", ts=3, site="x.com")
+        self.assertEqual(len(store.samples_between(con, 0, 10)), 2)
 
 
 if __name__ == "__main__":

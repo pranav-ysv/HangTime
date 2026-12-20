@@ -32,6 +32,14 @@ RESUME_WINDOW_S = 15 * 60
 # How similar two window titles must be (0-1, word overlap) to count as the same task.
 TITLE_MATCH_THRESHOLD = 0.5
 
+# ---- Refocus (the better measure of getting back in) ----------------------
+# He has "settled" once he stays on one task (same site, or same document) this long
+# without switching away. 3 minutes is a first guess, worth tuning on real data.
+SETTLE_S = 180
+# Switching is counted over this window after he returns. More switches = more
+# hunting around before getting back to work.
+SWITCH_WINDOW_S = 5 * 60
+
 # ---- Cliffhangers ---------------------------------------------------------
 # A cliffhanger written this long before a break starts still belongs to that break.
 CLIFFHANGER_ATTACH_S = 10 * 60
@@ -43,6 +51,8 @@ TITLE_BLOCKLIST_APPS = {
 }
 # Windows whose title contains any of these are stored with the title removed.
 TITLE_BLOCKLIST_WORDS = ["Private Browsing", "Incognito", "InPrivate"]
+# Websites never to record, even as a bare domain. Add any here.
+SITE_BLOCKLIST = set()
 
 # ---- Dashboard ----------------------------------------------------------------
 DASHBOARD_HOST = "127.0.0.1"   # only reachable from this Mac

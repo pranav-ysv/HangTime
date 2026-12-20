@@ -10,6 +10,12 @@ habit/automaticity model come next. See `docs/DESIGN.md`.
 
 ## Run it
 
+**Normal use:** double-click `Install Autostart.command` once. Cliffhanger then starts by
+itself at login (no Terminal window) and restarts if it crashes. `Uninstall Autostart.command`
+undoes that. Logs go to `data/app.log`.
+
+**By hand** (for development):
+
 ```bash
 cd ~/Projects/cliffhanger
 python3.13 -m venv .venv
@@ -31,11 +37,23 @@ python -m unittest -v            # tests
 
 Dashboard: http://127.0.0.1:8765/
 
+## What it measures after a break
+
+- **Time to settle:** from coming back until he stays on one task (same website, or same
+  document) for 3 minutes without switching.
+- **Switches:** how many times he hops between tasks in the first 5 minutes back.
+- **Back on that task?** whether the task he settled on is the one he left, or the one his
+  cliffhanger named.
+
+Breaks with a cliffhanger are compared with breaks without one.
+
 ## Privacy
 
 - Everything stays in `data/cliffhanger.db` on this Mac. Nothing is sent anywhere.
 - Window titles from password managers and private browsing windows are never stored
   (`cliffhanger/config.py`, `TITLE_BLOCKLIST_*`).
+- In browsers only the website's domain is stored (`docs.google.com`), never the full address.
+  Sites can be excluded entirely with `SITE_BLOCKLIST` in `config.py`.
 - Networks are stored as a hash of the router's address, not the address itself.
 - "Pause logging" in the menu bar stops recording at any time.
 

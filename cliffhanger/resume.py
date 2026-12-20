@@ -33,6 +33,48 @@ def same_task(app_a, title_a, app_b, title_b):
     return overlap >= config.TITLE_MATCH_THRESHOLD
 
 
+def same_place(a, b):
+    """Are two samples on the same task? In a browser the website decides; elsewhere the window title."""
+    if a.get("site") or b.get("site"):
+        return a.get("app") == b.get("app") and a.get("site") == b.get("site")
+    return same_task(a.get("app"), a.get("title"), b.get("app"), b.get("title"))
+
+
+def refocus(brk, samples, before=None):
+    """
+    The better measure of getting back in (first version measured only which app was in front,
+    which is near-instant when everything happens in one browser).
+
+    Returns a dict:
+      settle_s    seconds from return until he stays on one task for SETTLE_S without switching
+                  (None = never settled within RESUME_WINDOW_S)
+      switches    task switches in the first SWITCH_WINDOW_S after returning
+      on_task     True if the task he settled on is the one he left (or named in his cliffhanger)
+    """
+    ret = brk["end"]
+    after = [s for s in samples if ret <= s["ts"] <= ret + config.RESUME_WINDOW_S]
+    out = {"settle_s": None, "switches": 0, "on_task": None}
+
+    prev = None
+    run_start, run_ref = None, None
+    for s in after:
+        if (s.get("idle_s") or 0) >= config.AWAY_AFTER_IDLE_S:
+            run_start, run_ref, prev = None, None, None      # stepped away again
+            continue
+        if prev is not None and s["ts"] - prev["ts"] > config.GAP_MEANS_AWAY_S:
+            run_start, run_ref = None, None
+        if prev is not None and not same_place(prev, s) and s["ts"] - ret <= config.SWITCH_WINDOW_S:
+            out["switches"] += 1
+        if run_ref is None or not same_place(run_ref, s):
+            run_start, run_ref = s["ts"], s
+        elif out["settle_s"] is None and s["ts"] - run_start >= config.SETTLE_S:
+            out["settle_s"] = max(0.0, run_start - ret)
+            if before:
+                out["on_task"] = same_place(before, run_ref)
+        prev = s
+    return out
+
+
 def resumption_lag(brk, samples_after, target_app=None, target_title=None):
     """Seconds from return until back in the task, or None if he did not get back to it in time."""
     app = target_app or brk.get("app")

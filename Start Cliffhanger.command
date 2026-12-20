@@ -3,6 +3,12 @@
 # Keep this Terminal window open while it runs; close it or press Ctrl-C to stop.
 cd "$(dirname "$0")" || exit 1
 
+# If autostart is installed, it is already running: don't start a second copy.
+if launchctl print "gui/$(id -u)/com.pranav-ysv.cliffhanger" >/dev/null 2>&1; then
+  echo "Cliffhanger already runs automatically (autostart is installed). Nothing to do."
+  echo "Press Return to close."; read -r; exit 0
+fi
+
 PY="$(command -v python3.13)"
 [ -z "$PY" ] && PY="/Library/Frameworks/Python.framework/Versions/3.13/bin/python3"
 

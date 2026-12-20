@@ -57,29 +57,42 @@ def connect(path=None):
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")   # logger writes while dashboard reads
     con.executescript(SCHEMA)
+    _migrate(con)
     return con
 
 
-def add_sample(con, ts, app, bundle, title, idle_s, net_id, on_ac):
+def _migrate(con):
+    """Add columns introduced after the first version, keeping existing data."""
+    cols = {r[1] for r in con.execute("PRAGMA table_info(samples)")}
+    if "site" not in cols:
+        con.execute("ALTER TABLE samples ADD COLUMN site TEXT")   # bare domain, e.g. docs.google.com
+        con.commit()
+    cols = {r[1] for r in con.execute("PRAGMA table_info(cliffhangers)")}
+    if "site" not in cols:
+        con.execute("ALTER TABLE cliffhangers ADD COLUMN site TEXT")
+        con.commit()
+
+
+def add_sample(con, ts, app, bundle, title, idle_s, net_id, on_ac, site=None):
     con.execute(
-        "INSERT INTO samples (ts, app, bundle, title, idle_s, net_id, on_ac) VALUES (?,?,?,?,?,?,?)",
-        (ts, app, bundle, title, idle_s, net_id, None if on_ac is None else int(on_ac)),
+        "INSERT INTO samples (ts, app, bundle, title, idle_s, net_id, on_ac, site) VALUES (?,?,?,?,?,?,?,?)",
+        (ts, app, bundle, title, idle_s, net_id, None if on_ac is None else int(on_ac), site),
     )
     con.commit()
 
 
 def samples_between(con, t0, t1):
     rows = con.execute(
-        "SELECT ts, app, title, idle_s, net_id FROM samples WHERE ts >= ? AND ts < ? ORDER BY ts",
+        "SELECT ts, app, title, site, idle_s, net_id FROM samples WHERE ts >= ? AND ts < ? ORDER BY ts",
         (t0, t1),
     ).fetchall()
     return [dict(r) for r in rows]
 
 
-def add_cliffhanger(con, note, app, title, ts=None):
+def add_cliffhanger(con, note, app, title, ts=None, site=None):
     cur = con.execute(
-        "INSERT INTO cliffhangers (ts, note, app, title) VALUES (?,?,?,?)",
-        (ts or time.time(), note, app, title),
+        "INSERT INTO cliffhangers (ts, note, app, title, site) VALUES (?,?,?,?,?)",
+        (ts or time.time(), note, app, title, site),
     )
     con.commit()
     return cur.lastrowid

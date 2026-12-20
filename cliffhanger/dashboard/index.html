@@ -26,7 +26,7 @@
 const $ = id => document.getElementById(id);
 const clock = t => t ? new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "";
 const mins = s => s == null ? "-" : (s / 60).toFixed(1) + " min";
-const secs = s => s == null ? "did not resume" : Math.round(s) + " s";
+const secs = s => s == null ? "-" : (s < 120 ? Math.round(s) + " s" : (s / 60).toFixed(1) + " min");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function table(el, head, rows) {
@@ -42,19 +42,22 @@ async function load() {
   const d = await (await fetch("/api/day" + (date ? "?date=" + date : ""))).json();
 
   const s = d.summary;
-  table($("summary"), ["", "Breaks", "Got back to the task", "Median time to get back"], [
-    ["With cliffhanger", s.with_cliffhanger.breaks, s.with_cliffhanger.resumed, secs(s.with_cliffhanger.median_lag_s)],
-    ["Without", s.without_cliffhanger.breaks, s.without_cliffhanger.resumed, secs(s.without_cliffhanger.median_lag_s)],
+  const row = (name, g) => [name, g.breaks, g.settled, secs(g.median_settle_s), g.median_switches ?? "-",
+                            g.judged ? `${g.back_on_same_task} of ${g.judged}` : "-"];
+  table($("summary"), ["", "Breaks", "Settled", "Median time to settle", "Median switches (first 5 min)", "Settled on the task he left"], [
+    row("With cliffhanger", s.with_cliffhanger),
+    row("Without", s.without_cliffhanger),
   ]);
 
-  table($("breaks"), ["Left", "Back", "Away", "Was in", "Cliffhanger", "Time to get back"],
+  table($("breaks"), ["Left", "Back", "Away", "Was in", "Cliffhanger", "Time to settle", "Switches", "Back on that task?"],
     d.breaks.map(b => [clock(b.start), clock(b.end), mins(b.seconds),
-      esc(b.app) + (b.title ? " | " + esc(b.title) : ""),
-      b.cliffhanger ? esc(b.cliffhanger.note) : "", secs(b.lag_s)]));
+      esc(b.app) + (b.site ? " | " + esc(b.site) : (b.title ? " | " + esc(b.title) : "")),
+      b.cliffhanger ? esc(b.cliffhanger.note) : "", b.settle_s == null ? "never settled" : secs(b.settle_s),
+      b.switches, b.on_task == null ? "-" : (b.on_task ? "yes" : "no")]));
 
-  table($("blocks"), ["From", "To", "Length", "Main app", "Apps"],
-    d.blocks.map(b => [clock(b.start), clock(b.end), mins(b.seconds), esc(b.top_app),
-      Object.entries(b.apps).slice(0, 5).map(([a, t]) => `${esc(a)} ${mins(t)}`).join(", ")]));
+  const top = o => Object.entries(o || {}).slice(0, 5).map(([a, t]) => `${esc(a)} ${mins(t)}`).join(", ");
+  table($("blocks"), ["From", "To", "Length", "Main app", "Apps", "Sites"],
+    d.blocks.map(b => [clock(b.start), clock(b.end), mins(b.seconds), esc(b.top_app), top(b.apps), top(b.sites)]));
 
   const places = await (await fetch("/api/places")).json();
   table($("places"), ["Network", "Name", "Samples", "Last seen", ""],

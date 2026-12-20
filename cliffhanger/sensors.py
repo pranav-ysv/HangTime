@@ -8,10 +8,36 @@ broken probe never stops the logger.
   idle_seconds()      -> seconds since the last key press or mouse move
   network_id()        -> a short code for the Wi-Fi router (dorm vs home), hashed for privacy
   on_ac_power()       -> True when plugged in
+  current_site(bid)   -> the website in the front browser tab, as a bare domain ("docs.google.com")
 """
 import hashlib
 import re
 import subprocess
+from urllib.parse import urlparse
+
+# Browsers that can report their tab's address to AppleScript. (Firefox cannot.)
+# The script is only run while that browser is the front app, so it never launches one.
+_TAB_URL = {
+    "com.apple.Safari": "URL of current tab of front window",
+    "com.google.Chrome": "URL of active tab of front window",
+    "com.brave.Browser": "URL of active tab of front window",
+    "com.microsoft.edgemac": "URL of active tab of front window",
+    "company.thebrowser.Browser": "URL of active tab of front window",
+}
+
+
+def current_site(bundle):
+    """Only the domain is kept, never the full address (no paths, searches or document ids)."""
+    expr = _TAB_URL.get(bundle or "")
+    if not expr:
+        return None
+    out = _run(["osascript", "-e", f'tell application id "{bundle}" to get {expr}'])
+    if not out:
+        return None
+    host = urlparse(out.strip()).hostname
+    if not host:
+        return None
+    return host[4:] if host.startswith("www.") else host
 
 _FRONT_SCRIPT = '''
 tell application "System Events"

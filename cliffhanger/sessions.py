@@ -65,6 +65,7 @@ def find_breaks(samples):
             "seconds": end - start,
             "app": ctx["app"] if ctx else None,
             "title": ctx["title"] if ctx else None,
+            "site": ctx.get("site") if ctx else None,
         })
     return [b for b in breaks if b["seconds"] >= config.MIN_BREAK_S]
 
@@ -84,16 +85,19 @@ def find_blocks(samples, breaks):
         inside = [s for s in samples if t0 <= s["ts"] <= t1 and _present(s)]
         if not inside:
             continue
-        apps, places = Counter(), Counter()
+        apps, places, sites = Counter(), Counter(), Counter()
         for a, b in zip(inside, inside[1:] + [None]):
             step = min((b["ts"] - a["ts"]) if b else config.SAMPLE_EVERY_S, config.GAP_MEANS_AWAY_S)
             apps[a["app"] or "?"] += step
             places[a["net_id"]] += step
+            if a.get("site"):
+                sites[a["site"]] += step
         blocks.append({
             "start": t0,
             "end": t1,
             "seconds": t1 - t0,
             "apps": dict(apps.most_common()),
+            "sites": dict(sites.most_common()),
             "top_app": apps.most_common(1)[0][0],
             "net_id": places.most_common(1)[0][0],
         })

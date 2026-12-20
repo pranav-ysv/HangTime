@@ -68,7 +68,8 @@ class CliffhangerApp(rumps.App):
         )
         resp = win.run()
         if resp.clicked and resp.text.strip():
-            store.add_cliffhanger(self.logger.con, resp.text.strip(), last.get("app"), last.get("title"))
+            store.add_cliffhanger(self.logger.con, resp.text.strip(), last.get("app"), last.get("title"),
+                                  site=last.get("site"))
             self.title = "\u23f8"
 
     def open_dashboard(self, _):
