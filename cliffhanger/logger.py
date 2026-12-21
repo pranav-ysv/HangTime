@@ -17,6 +17,8 @@ class Presence:
         self.away = False
         self.away_since = None
         self.last_ts = None
+        self.slept = False        # did the Mac sleep (or the logger stop) during this break?
+        self.last_break = None    # {start, end, slept} of the break that just ended
 
     def update(self, ts, idle_s):
         """Returns 'left', 'returned', or None."""
@@ -24,6 +26,7 @@ class Presence:
         event = None
         # Coming back after the Mac slept counts as a return.
         if self.last_ts is not None and ts - self.last_ts > config.GAP_MEANS_AWAY_S:
+            self.slept = True
             if not self.away:
                 self.away, self.away_since = True, self.last_ts
         self.last_ts = ts
@@ -32,10 +35,12 @@ class Presence:
             self.away, self.away_since = True, ts - idle_s
             event = "left"
         elif idle_s < config.AWAY_AFTER_IDLE_S and self.away:
-            away_for = (ts - idle_s) - self.away_since
-            self.away, self.away_since = False, None
+            end = ts - idle_s
+            away_for = end - self.away_since
             if away_for >= config.MIN_BREAK_S:
                 event = "returned"
+                self.last_break = {"start": self.away_since, "end": end, "slept": self.slept}
+            self.away, self.away_since, self.slept = False, None, False
         return event
 
 
@@ -57,6 +62,7 @@ class Logger:
         site = privacy.clean_site(app, raw_title, sensors.current_site(bundle))
         sample = dict(ts=ts, app=app, bundle=bundle, title=title, idle_s=idle,
                       net_id=sensors.network_id(), on_ac=sensors.on_ac_power(), site=site)
+        sample["user_id"] = store.active_user(self.con)   # the account signed in on this Mac
         store.add_sample(self.con, **sample)
         self.last = sample
         return self.presence.update(ts, idle)

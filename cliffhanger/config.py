@@ -40,6 +40,18 @@ SETTLE_S = 180
 # hunting around before getting back to work.
 SWITCH_WINDOW_S = 5 * 60
 
+# ---- "Were you away, or still here?" ----------------------------------------
+# After a break with no cliffhanger, if the Mac stayed awake on the same page the whole
+# time, ask whether he was really away (reading or watching looks like a break).
+# Breaks longer than this are assumed to be real.
+ASK_HERE_MAX_BREAK_S = 30 * 60
+# Remind him to leave a cliffhanger at most this often.
+NUDGE_EVERY_S = 3 * 60 * 60
+
+# ---- Weekly recap ---------------------------------------------------------------
+RECAP_WEEKDAY = 6     # Sunday (Monday = 0)
+RECAP_HOUR = 19       # from 7 pm
+
 # ---- Cliffhangers ---------------------------------------------------------
 # A cliffhanger written this long before a break starts still belongs to that break.
 CLIFFHANGER_ATTACH_S = 10 * 60

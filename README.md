@@ -8,6 +8,23 @@ note on the next step) makes that faster.
 Status: **skeleton** (logger, breaks, cliffhangers, plain dashboard). The look and the
 habit/automaticity model come next. See `docs/DESIGN.md`.
 
+## Features
+
+- **Accounts** on this Mac (sign up, sign in, 13+). Passwords are stored only as salted hashes.
+  The tracker records for whoever signed in last. Every row carries a user id, so accounts can
+  sync to a server later without restructuring.
+- **Overview**: what happened after each break, where time went, time to refocus with vs. without
+  a cliffhanger, and work vs. distraction time.
+- **Habits** you define ("20 min on canvas.ncssm.edu between 6 and 10 pm"), recognised
+  automatically each day, with consistency, usual start time and its spread.
+- **Work & distraction** labels for apps and websites. Settling into a distraction after a
+  break doesn't count as getting back to work.
+- **"Away, or still here?"** When the screen sat on one page with no input and the Mac stayed
+  awake, the menu bar asks. "Still here" removes the false break.
+- **Weekly recap** (Sunday evening notification) with a 4-question automaticity check-in (SRBAI).
+- **Places**: home vs. dorm comparison.
+- **Export / delete** your data or account; **dark mode**.
+
 ## Run it
 
 **Normal use:** double-click `Install Autostart.command` once. Cliffhanger then starts by

@@ -1,16 +1,21 @@
 """
-The menu-bar app: the only part he touches during the day.
+The menu-bar app: the part used during the day.
 
   Take a break...   asks for the next step (the cliffhanger), saves it with what is on screen
-  When he returns   the cliffhanger appears as a notification and in the menu bar
-  Open dashboard    opens the local dashboard in the browser
+  On return         shows the cliffhanger; if the screen sat on one page the whole time, asks
+                    "were you away, or still here?" so reading or watching isn't counted as a break
+  Weekly recap      a Sunday-evening notification, and the recap page
+  Open dashboard    the local dashboard, where accounts, habits and labels live
   Pause logging     stops recording until resumed
 
 The logger runs inside this app on a timer, and the dashboard server in a background thread.
-Plain text only for now: the look comes later, from design input.
 """
+import datetime as dt
 import subprocess
+import threading
+import time
 import webbrowser
+from pathlib import Path
 
 import rumps
 
@@ -18,45 +23,128 @@ from . import config, store
 from .dashboard.server import start_in_thread
 from .logger import Logger
 
-IDLE_TITLE = "CH"
+ICON = Path(__file__).parent / "assets" / "menubar.png"
+URL = f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}/"
+
+
+def _q(s):
+    return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def notify(title, message):
-    """Uses AppleScript, which works from Terminal without packaging the app."""
-    safe = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
-    subprocess.Popen(["osascript", "-e",
-                      f'display notification "{safe(message)}" with title "{safe(title)}"'])
+    """Uses AppleScript, which works without packaging the app."""
+    subprocess.Popen(["osascript", "-e", f'display notification "{_q(message)}" with title "{_q(title)}"'])
+
+
+def ask_async(question, buttons, default, timeout_s, on_answer):
+    """A dialog that doesn't freeze the logger: it runs in its own thread and calls on_answer(button or None)."""
+    def run():
+        btns = "{" + ", ".join(f'"{_q(b)}"' for b in buttons) + "}"
+        script = (f'display dialog "{_q(question)}" with title "Cliffhanger" buttons {btns} '
+                  f'default button "{_q(default)}" giving up after {timeout_s}')
+        try:
+            out = subprocess.run(["osascript", "-e", script], capture_output=True, text=True,
+                                 timeout=timeout_s + 10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            out = ""
+        answer = None
+        if "button returned:" in out and "gave up:true" not in out:
+            answer = out.split("button returned:")[1].split(",")[0].strip()
+        on_answer(answer)
+    threading.Thread(target=run, daemon=True).start()
 
 
 class CliffhangerApp(rumps.App):
     def __init__(self):
-        super().__init__("Cliffhanger", title=IDLE_TITLE, quit_button="Quit")
+        icon = str(ICON) if ICON.exists() else None
+        super().__init__("Cliffhanger", title=None if icon else "CH", icon=icon, template=True, quit_button="Quit")
         self.logger = Logger()
+        self.account_item = rumps.MenuItem("")
         self.pause_item = rumps.MenuItem("Pause logging", callback=self.toggle_pause)
         self.menu = [
+            self.account_item,
+            None,
             rumps.MenuItem("Take a break...", callback=self.take_break),
             None,
             rumps.MenuItem("Open dashboard", callback=self.open_dashboard),
+            rumps.MenuItem("Weekly recap", callback=lambda _: webbrowser.open(URL + "#recap")),
             self.pause_item,
         ]
-        self.showing = None    # cliffhanger currently shown after a return
+        self.showing = None          # cliffhanger currently shown after a return
+        self.last_nudge = 0.0
+        self.ticks = 0
         start_in_thread()
+        self.refresh_account()
         rumps.Timer(self.tick, config.SAMPLE_EVERY_S).start()
+
+    # -- helpers ---------------------------------------------------------------
+    def refresh_account(self):
+        uid = store.active_user(self.logger.con)
+        row = self.logger.con.execute("SELECT name FROM users WHERE id = ?", (uid,)).fetchone() if uid else None
+        self.account_item.title = f"Recording for {row['name']}" if row else "Not signed in: open the dashboard"
+
+    def set_title(self, text):
+        self.title = text if text else (None if self.icon else "CH")
 
     # -- timer ---------------------------------------------------------------
     def tick(self, _):
+        self.ticks += 1
+        if self.ticks % 12 == 1:                 # about once a minute
+            self.refresh_account()
+            self.maybe_weekly_recap()
         event = self.logger.tick()
         if event == "returned":
-            c = store.pending_cliffhanger(self.logger.con)
-            if c:
-                store.mark_returned(self.logger.con, c["id"], self.logger.last["ts"])
-                notify("Where you left off", c["note"])
-                self.title = "\u21a9 " + c["note"][:28]
-                self.showing = c
+            self.on_return()
         elif self.showing and self.logger.last and self.logger.last.get("app") == self.showing.get("app"):
-            # Back in the task he left: clear the reminder from the menu bar.
-            self.title = IDLE_TITLE
+            self.set_title(None)                 # back in the task: clear the reminder
             self.showing = None
+
+    def on_return(self):
+        con, uid = self.logger.con, store.active_user(self.logger.con)
+        brk = self.logger.presence.last_break or {}
+        c = store.pending_cliffhanger(con, uid)
+        if c:
+            store.mark_returned(con, c["id"], self.logger.last["ts"])
+            notify("Where you left off", c["note"])
+            self.set_title("\u21a9 " + c["note"][:28])
+            self.showing = c
+            return
+        # Same page on screen for the whole "break", Mac never slept: maybe he was reading or watching.
+        long_ok = brk and (brk["end"] - brk["start"]) <= config.ASK_HERE_MAX_BREAK_S
+        if brk and not brk["slept"] and long_ok:
+            mins = round((brk["end"] - brk["start"]) / 60)
+            last = self.logger.last or {}
+            def answered(button):
+                if button is None:
+                    return
+                own = store.connect()             # a separate connection for this thread
+                try:
+                    store.add_break_answer(own, brk["start"], brk["end"],
+                                           "here" if button == "Still here" else "away",
+                                           last.get("app"), last.get("site"), uid)
+                finally:
+                    own.close()
+                if button == "I was away":
+                    self.nudge()
+            ask_async(f"No typing or clicking for {mins} minutes on the same page. "
+                      "Were you away from your Mac, or still here reading or watching?",
+                      ["Still here", "I was away"], "I was away", 120, answered)
+        else:
+            self.nudge()
+
+    def nudge(self):
+        """A gentle reminder to leave a cliffhanger next time, at most every few hours."""
+        if time.time() - self.last_nudge > config.NUDGE_EVERY_S:
+            self.last_nudge = time.time()
+            notify("Welcome back", "Next time, leave a cliffhanger before you go: menu bar \u2192 Take a break.")
+
+    def maybe_weekly_recap(self):
+        now = dt.datetime.now()
+        week = now.strftime("%G-W%V")
+        if now.weekday() == config.RECAP_WEEKDAY and now.hour >= config.RECAP_HOUR \
+                and store.get_setting(self.logger.con, "recap_sent") != week and store.active_user(self.logger.con):
+            store.set_setting(self.logger.con, "recap_sent", week)
+            notify("Your week in Cliffhanger", "Your recap and habit check-in are ready: menu bar \u2192 Weekly recap.")
 
     # -- menu actions ------------------------------------------------------------
     def take_break(self, _):
@@ -69,16 +157,16 @@ class CliffhangerApp(rumps.App):
         resp = win.run()
         if resp.clicked and resp.text.strip():
             store.add_cliffhanger(self.logger.con, resp.text.strip(), last.get("app"), last.get("title"),
-                                  site=last.get("site"))
-            self.title = "\u23f8"
+                                  site=last.get("site"), user_id=store.active_user(self.logger.con))
+            self.set_title("\u23f8")
 
     def open_dashboard(self, _):
-        webbrowser.open(f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}/")
+        webbrowser.open(URL)
 
     def toggle_pause(self, sender):
         self.logger.paused = not self.logger.paused
         sender.title = "Resume logging" if self.logger.paused else "Pause logging"
-        self.title = "off" if self.logger.paused else IDLE_TITLE
+        self.set_title("off" if self.logger.paused else None)
 
 
 def run():

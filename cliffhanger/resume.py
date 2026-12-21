@@ -40,20 +40,33 @@ def same_place(a, b):
     return same_task(a.get("app"), a.get("title"), b.get("app"), b.get("title"))
 
 
-def refocus(brk, samples, before=None):
+def label_of(sample, labels):
+    """'work', 'distraction', 'neutral' or None (not labelled). Websites win over the browser app."""
+    if not labels:
+        return None
+    if sample.get("site"):
+        site = sample["site"]
+        for (kind, value), lab in labels.items():
+            if kind == "site" and (site == value or site.endswith("." + value)):
+                return lab
+    return labels.get(("app", sample.get("app")))
+
+
+def refocus(brk, samples, before=None, labels=None):
     """
-    The better measure of getting back in (first version measured only which app was in front,
-    which is near-instant when everything happens in one browser).
+    The measure of getting back in after a break.
 
     Returns a dict:
-      settle_s    seconds from return until he stays on one task for SETTLE_S without switching
-                  (None = never settled within RESUME_WINDOW_S)
-      switches    task switches in the first SWITCH_WINDOW_S after returning
-      on_task     True if the task he settled on is the one he left (or named in his cliffhanger)
+      settle_s        seconds from return until he stays on one task for SETTLE_S without switching.
+                      Settling on something he labelled a distraction does not count.
+                      (None = never settled within RESUME_WINDOW_S)
+      switches        task switches in the first SWITCH_WINDOW_S after returning
+      on_task         True if the task he settled on is the one he left (or named in his cliffhanger)
+      distraction_s   seconds spent on labelled distractions before settling
     """
     ret = brk["end"]
     after = [s for s in samples if ret <= s["ts"] <= ret + config.RESUME_WINDOW_S]
-    out = {"settle_s": None, "switches": 0, "on_task": None}
+    out = {"settle_s": None, "switches": 0, "on_task": None, "distraction_s": 0.0}
 
     prev = None
     run_start, run_ref = None, None
@@ -65,7 +78,12 @@ def refocus(brk, samples, before=None):
             run_start, run_ref = None, None
         if prev is not None and not same_place(prev, s) and s["ts"] - ret <= config.SWITCH_WINDOW_S:
             out["switches"] += 1
-        if run_ref is None or not same_place(run_ref, s):
+        distracting = label_of(s, labels) == "distraction"
+        if out["settle_s"] is None and distracting and prev is not None:
+            out["distraction_s"] += min(s["ts"] - prev["ts"], config.GAP_MEANS_AWAY_S)
+        if distracting:
+            run_start, run_ref = None, None                  # a distraction never counts as settling
+        elif run_ref is None or not same_place(run_ref, s):
             run_start, run_ref = s["ts"], s
         elif out["settle_s"] is None and s["ts"] - run_start >= config.SETTLE_S:
             out["settle_s"] = max(0.0, run_start - ret)

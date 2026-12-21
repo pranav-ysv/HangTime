@@ -4,147 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cliffhanger</title>
-<style>
-/* Design tokens. Layout follows the inspiration dashboard: white cards on a soft grey
-   page, a quiet sidebar, big numbers, thin coloured marks. Series colours were checked
-   for colourblind separation (dataviz validator). */
-:root {
-  --page: #f5f6f8;
-  --card: #ffffff;
-  --line: #e9eaef;
-  --grid: #f0f1f4;
-  --ink: #1f2033;
-  --ink-2: #6b6e80;
-  --ink-3: #9a9cab;
-  --accent: #233d91;          /* primary button, active nav */
-  --accent-soft: #e8edf8;
-  --s-teal: #0a81a3;          /* with cliffhanger / back on task */
-  --s-coral: #ec5f4f;         /* without cliffhanger / never settled */
-  --s-green: #2f9e68;
-  --s-amber: #e39a2b;
-  --s-plum: #8c3a80;
-  --s-other: #c9cbd4;
-  --radius: 8px;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
-  color: var(--ink);
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--page); font-size: 14px; }
-.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh;
-        background: linear-gradient(to right, var(--card) 219px, var(--line) 219px, var(--line) 220px, var(--page) 220px); }
-
-/* Sidebar */
-.side { padding: 22px 14px;
-        display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; font-weight: 650; font-size: 16px; }
-.brand svg { width: 30px; height: 30px; flex: none; }
-.nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 6px;
-         color: var(--ink); text-decoration: none; font-size: 14px; }
-.nav a:hover { background: var(--page); }
-.nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.nav svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; }
-.side .grow { flex: 1; }
-.status { font-size: 12px; color: var(--ink-2); padding: 10px; border-top: 1px solid var(--line); line-height: 1.5; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-
-/* Main */
-main { padding: 26px 34px 60px; max-width: 1240px; }
-.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-h1 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
-.top .right { display: flex; gap: 12px; align-items: center; }
-.seg { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
-.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 4px; font: inherit;
-              font-size: 13px; color: var(--ink-2); cursor: pointer; }
-.seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px 16px;
-       font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
-.btn:hover { filter: brightness(1.1); }
-.btn.ghost { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
-
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; }
-.grid2 > section + section { border-left: 1px solid var(--line); }
-section { padding: 26px 30px; }
-.panel > section + section, .panel > .grid2 + section, .panel > section + .grid2 { border-top: 1px solid var(--line); }
-h2 { font-size: 15px; font-weight: 650; margin: 0 0 18px; }
-.sub { color: var(--ink-2); font-size: 13px; }
-.hero { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
-.hero b { font-size: 38px; font-weight: 500; letter-spacing: -0.02em; }
-.hero i { font-style: normal; font-size: 15px; color: var(--ink-3); }
-.muted { color: var(--ink-3); }
-
-/* Segmented bar + rows (the "funnel" in the inspiration) */
-.segbar { display: flex; gap: 2px; height: 6px; margin-bottom: 22px; }
-.segbar span { border-radius: 3px; min-width: 4px; }
-.rows { display: grid; grid-template-columns: 14px 1fr 40px 130px; row-gap: 16px; align-items: center; }
-.sw { width: 11px; height: 11px; border-radius: 3px; }
-.rows .n { text-align: right; font-variant-numeric: tabular-nums; }
-.rows .t { text-align: right; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
-
-/* Donut */
-.donut-wrap { display: grid; grid-template-columns: 190px 1fr; gap: 26px; align-items: center; }
-.legend { display: grid; grid-template-columns: 14px 1fr auto 44px; row-gap: 12px; column-gap: 10px; align-items: center; font-size: 13px; }
-.legend .v { text-align: right; font-variant-numeric: tabular-nums; }
-.legend .p { text-align: right; color: var(--ink-3); }
-
-/* Line chart */
-.chart { position: relative; }
-.chart svg { display: block; width: 100%; height: 280px; overflow: visible; }
-.chips { display: flex; gap: 8px; margin-top: 14px; }
-.chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 14px;
-        padding: 4px 11px; font-size: 12px; color: var(--ink); }
-.axis text { fill: var(--ink-3); font-size: 11px; }
-
-/* Big numbers */
-.bigs { display: grid; grid-template-columns: 1fr 1fr; row-gap: 26px; column-gap: 20px; }
-.big b { display: block; font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
-.big span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 4px; max-width: 200px; line-height: 1.35; }
-.bigs3 { grid-template-columns: 1fr 1fr 1fr; }
-
-/* Breaks table */
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 0 10px 10px; border-bottom: 1px solid var(--line); }
-td { padding: 11px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
-td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
-.tag.yes { background: #e3f3eb; color: #1f6e48; }
-.tag.no { background: #fbe9e7; color: #a33a2e; }
-.tag.na { background: var(--grid); color: var(--ink-2); }
-.note { font-style: italic; color: var(--ink); }
-.empty { color: var(--ink-2); padding: 30px 0; text-align: center; }
-
-/* Tooltip */
-#tip { position: fixed; pointer-events: none; background: #1f2033; color: #fff; font-size: 12px;
-       padding: 6px 9px; border-radius: 5px; opacity: 0; transition: opacity .1s; z-index: 9; max-width: 260px; line-height: 1.4; }
-
-/* Cliffhanger dialog */
-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: 420px; box-shadow: 0 20px 50px rgba(20,22,40,.18); }
-dialog::backdrop { background: rgba(31,32,51,.25); }
-dialog h3 { margin: 0 0 6px; font-size: 17px; }
-dialog textarea { width: 100%; height: 80px; margin: 14px 0; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; resize: none; }
-dialog .row { display: flex; justify-content: flex-end; gap: 10px; }
-
-.view { display: none; } .view.on { display: block; }
-@media (max-width: 980px) { .grid2, .donut-wrap { grid-template-columns: 1fr; } .grid2 > section + section { border-left: 0; border-top: 1px solid var(--line); } }
-</style>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script>
+  // Apply the saved theme before anything draws, so the page never flashes the wrong colours.
+  (function () {
+    var pref = "system";
+    try { pref = localStorage.getItem("ch-theme") || "system"; } catch (e) {}
+    var dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
 </head>
 <body>
-<div class="app">
+
+<!-- ================= SIGN IN / CREATE ACCOUNT ================= -->
+<div class="auth hidden" id="auth">
+  <form class="auth-card" id="auth-form" novalidate>
+    <img class="logo" src="/static/logo.svg" alt="">
+    <h1 id="auth-title">Sign in</h1>
+    <p class="sub" id="auth-sub">Welcome back to Cliffhanger.</p>
+    <label class="field signup-only"><span>Name</span><input id="f-name" autocomplete="name"></label>
+    <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="email"></label>
+    <label class="field"><span>Password</span><input id="f-password" type="password" autocomplete="current-password"></label>
+    <label class="check signup-only"><input type="checkbox" id="f-age"><span>I am 13 or older.</span></label>
+    <div class="error" id="auth-error" role="alert"></div>
+    <button class="btn" type="submit" id="auth-submit">Sign in</button>
+    <div class="switch"><span id="switch-text">New here?</span> <button type="button" id="switch-mode">Create an account</button></div>
+    <p class="fine signup-only">Your account lives on this Mac. What Cliffhanger records stays here and is never uploaded.
+      Signing in also tells this Mac's tracker to record for you.</p>
+  </form>
+</div>
+
+<!-- ================= APP ================= -->
+<div class="app hidden" id="app">
   <aside class="side">
-    <div class="brand" id="brand">
-      <!-- Placeholder mark until Pranav picks a name and logo -->
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f2033"/>
-        <path d="M8 21 H17 V12 H24" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="24" cy="12" r="2.6" fill="#ec5f4f"/></svg>
-      <span id="brand-name">Cliffhanger</span>
-    </div>
-    <nav class="nav">
-      <a href="#today" data-view="today" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+    <div class="brand"><img src="/static/logo.svg" alt=""><span>Cliffhanger</span></div>
+    <nav class="nav" id="nav">
+      <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+      <a href="#habits" data-view="habits"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Habits</a>
       <a href="#breaks" data-view="breaks"><svg viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12"/></svg>Breaks</a>
+      <a href="#labels" data-view="labels"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="8" cy="9" r="1.5"/></svg>Work &amp; distraction</a>
       <a href="#places" data-view="places"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Places</a>
+      <a href="#recap" data-view="recap"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Weekly recap</a>
     </nav>
     <div class="grow"></div>
-    <div class="status" id="status">Checking…</div>
+    <nav class="nav">
+      <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+    </nav>
+    <div class="me"><div class="avatar" id="me-initial"></div><div class="who"><div id="me-name"></div><div id="me-status"></div></div></div>
   </aside>
 
   <main>
@@ -152,16 +60,14 @@ dialog .row { display: flex; justify-content: flex-end; gap: 10px; }
       <h1 id="title">Overview</h1>
       <div class="right">
         <div class="seg" id="range">
-          <button data-days="1" class="on">Today</button>
-          <button data-days="7">7 days</button>
-          <button data-days="30">30 days</button>
+          <button data-days="1" class="on">Today</button><button data-days="7">7 days</button><button data-days="30">30 days</button>
         </div>
         <button class="btn" id="cliff-btn">Leave a cliffhanger</button>
       </div>
     </div>
 
     <!-- OVERVIEW -->
-    <div class="view on" id="v-today">
+    <div class="view" id="v-overview">
       <div class="panel">
         <div class="grid2">
           <section>
@@ -176,342 +82,139 @@ dialog .row { display: flex; justify-content: flex-end; gap: 10px; }
               <svg id="donut" viewBox="0 0 190 190" width="190" height="190" role="img" aria-label="Time by app or website"></svg>
               <div class="legend" id="donut-legend"></div>
             </div>
+            <div class="labelbar" id="labelbar"></div>
           </section>
         </div>
         <section>
-          <div style="display:flex;justify-content:space-between;align-items:baseline">
-            <h2>Time to refocus</h2><span class="sub" id="chart-sub"></span>
-          </div>
+          <div class="head"><h2>Time to refocus</h2><span class="sub" id="chart-sub"></span></div>
           <div class="hero" id="refocus-hero"></div>
           <div class="chart" id="chart"></div>
           <div class="chips">
-            <span class="chip"><span class="dot" style="background:var(--s-teal)"></span>With a cliffhanger</span>
-            <span class="chip"><span class="dot" style="background:var(--s-coral)"></span>Without</span>
+            <span class="chip"><span class="dot" style="background:var(--s1)"></span>With a cliffhanger</span>
+            <span class="chip"><span class="dot" style="background:var(--s2)"></span>Without</span>
           </div>
         </section>
         <div class="grid2">
-          <section>
-            <h2>How you come back</h2>
-            <div class="bigs" id="bigs"></div>
-          </section>
-          <section>
-            <h2>Your time</h2>
-            <div class="bigs bigs3" id="other"></div>
-          </section>
+          <section><h2>How you come back</h2><div class="bigs" id="bigs"></div></section>
+          <section><h2>Your time</h2><div class="bigs bigs3" id="other"></div></section>
         </div>
       </div>
     </div>
 
+    <!-- HABITS -->
+    <div class="view" id="v-habits">
+      <div class="panel" id="habit-list"></div>
+    </div>
+
     <!-- BREAKS -->
     <div class="view" id="v-breaks">
+      <div class="panel"><section><h2>Every break</h2><div id="breaks-table"></div></section></div>
+    </div>
+
+    <!-- LABELS -->
+    <div class="view" id="v-labels">
       <div class="panel"><section>
-        <h2>Every break</h2>
-        <div id="breaks-table"></div>
+        <h2>What counts as work?</h2>
+        <p class="sub" style="margin:-8px 0 18px;max-width:640px;line-height:1.5">Label the apps and websites you use most.
+          After a break, settling into a distraction no longer counts as getting back to work, and the time spent on
+          distractions before settling is measured.</p>
+        <div id="labels-table"></div>
       </section></div>
     </div>
 
     <!-- PLACES -->
     <div class="view" id="v-places">
       <div class="panel"><section>
-        <h2>Places</h2>
-        <p class="sub" style="margin-top:-8px">Each place is a Wi-Fi network, stored only as a code. Name them so home and dorm can be compared.</p>
+        <h2>Home vs. dorm</h2>
+        <p class="sub" style="margin:-8px 0 18px">Each day counts toward the place where most of it was spent (last 30 days).</p>
+        <div class="cards" id="places-compare"></div>
+      </section></div>
+      <div class="panel"><section>
+        <h2>Name your places</h2>
+        <p class="sub" style="margin:-8px 0 18px">Each place is a Wi-Fi network, stored only as a code.</p>
         <div id="places-table"></div>
       </section></div>
+    </div>
+
+    <!-- RECAP -->
+    <div class="view" id="v-recap">
+      <div class="panel">
+        <section><div class="head"><h2>This week vs. last week</h2><span class="sub" id="recap-dates"></span></div>
+          <div class="bigs bigs3" id="recap-bigs"></div></section>
+        <div class="grid2">
+          <section><h2>Best habit</h2><div id="recap-best"></div></section>
+          <section><h2>Biggest distractions</h2><div id="recap-distract"></div></section>
+        </div>
+      </div>
+      <div class="panel"><section>
+        <h2>Weekly check-in</h2>
+        <p class="sub" style="margin:-8px 0 18px;max-width:640px;line-height:1.5">Four quick questions per habit about how
+          automatic it feels (the Self-Report Behavioural Automaticity Index). Over the weeks this shows whether a habit is
+          becoming second nature, and can be compared with what the app measures.</p>
+        <div id="checkins"></div>
+      </section></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="view" id="v-settings">
+      <div class="panel">
+        <div class="setting"><div><h3>Appearance</h3><p>Light, dark, or match your Mac.</p></div>
+          <div class="seg" id="theme-seg"><button data-theme="system">System</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div></div>
+        <div class="setting"><div><h3>Recording</h3><p id="tracking-text"></p></div>
+          <button class="btn ghost" id="track-me">Record for me on this Mac</button></div>
+        <div class="setting"><div><h3>Export my data</h3><p>Download everything Cliffhanger has stored for your account as a JSON file.</p></div>
+          <a class="btn ghost" href="/api/export" download>Export</a></div>
+        <div class="setting"><div><h3>Delete my data</h3><p>Erase everything recorded for your account: samples, breaks, cliffhangers, habits, labels and check-ins. Your account stays.</p></div>
+          <button class="btn danger" data-delete="data">Delete data</button></div>
+        <div class="setting"><div><h3>Delete my account</h3><p>Erase your data and your account from this Mac. This can't be undone.</p></div>
+          <button class="btn danger" data-delete="account">Delete account</button></div>
+        <div class="setting"><div><h3>Sign out</h3><p>Recording continues for whoever signed in last, until someone else signs in or recording is paused from the menu bar.</p></div>
+          <button class="btn ghost" id="signout">Sign out</button></div>
+      </div>
     </div>
   </main>
 </div>
 
-<div id="tip"></div>
+<div id="tip" role="tooltip"></div>
+
 <dialog id="cliff">
   <h3>Leave a cliffhanger</h3>
   <div class="sub">Stop mid-step. What's the very next thing you'll do when you're back?</div>
   <textarea id="cliff-note" maxlength="280" placeholder="e.g. Finish the proof of part (b), starting from the second line"></textarea>
+  <div class="error" id="cliff-error"></div>
   <div class="row"><button class="btn ghost" id="cliff-cancel">Cancel</button><button class="btn" id="cliff-save">Save and take a break</button></div>
 </dialog>
 
-<script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const clock = t => new Date(t * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
-const day = t => new Date(t * 1000).toLocaleDateString([], {month: "short", day: "numeric"});
-function dur(s) {
-  if (s == null) return "–";
-  if (s < 60) return Math.round(s) + " s";
-  if (s < 3600) return (s / 60).toFixed(s < 600 ? 1 : 0) + " min";
-  return (s / 3600).toFixed(1) + " h";
-}
-const pct = f => f > 0 && f < 0.005 ? "<1%" : Math.round(f * 100) + "%";
-const SERIES = ["var(--s-teal)", "var(--s-coral)", "var(--s-green)", "var(--s-amber)", "var(--s-plum)"];
-const NS = "http://www.w3.org/2000/svg";
-const el = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+<dialog id="habit-dialog">
+  <form id="habit-form" novalidate>
+    <h3>New habit</h3>
+    <div class="sub" style="margin-bottom:16px">Cliffhanger recognises it automatically from what's on your screen.</div>
+    <label class="field"><span>Name</span><input id="h-name" placeholder="Calculus practice"></label>
+    <div class="two">
+      <label class="field"><span>Recognise it by</span>
+        <select id="h-kind"><option value="site">Website</option><option value="app">App</option><option value="title">Words in the window title</option></select></label>
+      <label class="field"><span id="h-value-label">Website</span><input id="h-value" list="h-values" placeholder="canvas.ncssm.edu"></label>
+    </div>
+    <datalist id="h-values"></datalist>
+    <div class="two">
+      <label class="field"><span>Minutes a day</span><input id="h-min" type="number" min="1" max="600" value="20"></label>
+      <label class="field"><span>Only between (optional)</span>
+        <span style="display:flex;gap:6px;align-items:center;margin:0">
+          <select id="h-start"></select><span class="muted" style="margin:0">and</span><select id="h-end"></select></span></label>
+    </div>
+    <div class="error" id="habit-error"></div>
+    <div class="row"><button type="button" class="btn ghost" id="habit-cancel">Cancel</button><button class="btn" type="submit">Add habit</button></div>
+  </form>
+</dialog>
 
-/* Tooltip */
-const tip = $("#tip");
-function showTip(html, ev) { tip.innerHTML = html; tip.style.opacity = 1; moveTip(ev); }
-function moveTip(ev) { tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 14) + "px"; }
-function hideTip() { tip.style.opacity = 0; }
-function hover(node, html) {
-  node.addEventListener("mouseenter", e => showTip(html, e));
-  node.addEventListener("mousemove", moveTip);
-  node.addEventListener("mouseleave", hideTip);
-}
+<dialog id="delete-dialog">
+  <h3 id="del-title">Delete</h3>
+  <div class="sub" id="del-text"></div>
+  <label class="field" style="margin-top:16px"><span>Type your email to confirm</span><input id="del-email" autocomplete="off"></label>
+  <div class="error" id="del-error"></div>
+  <div class="row"><button class="btn ghost" id="del-cancel">Cancel</button><button class="btn danger" id="del-go">Delete</button></div>
+</dialog>
 
-let DAYS = 1, DATA = null;
-
-/* ---- After breaks: segmented bar + rows ---- */
-function drawOutcomes(d) {
-  $("#n-breaks").textContent = d.totals.breaks;
-  const o = d.outcomes, total = o.back_on_task + o.something_else + o.never_settled;
-  const rows = [
-    ["Back on the task you left", o.back_on_task, "var(--s-teal)", d.outcome_settle.back_on_task],
-    ["Settled on something else", o.something_else, "var(--s-amber)", d.outcome_settle.something_else],
-    ["Never settled", o.never_settled, "var(--s-coral)", null],
-  ];
-  const bar = $("#outcome-bar"); bar.innerHTML = "";
-  rows.forEach(([label, n, c]) => {
-    if (!n) return;
-    const s = document.createElement("span");
-    s.style.flex = n; s.style.background = c;
-    hover(s, `${esc(label)}: ${n} of ${total}`);
-    bar.appendChild(s);
-  });
-  if (!total) bar.innerHTML = '<span style="flex:1;background:var(--grid)"></span>';
-  $("#outcome-rows").innerHTML = rows.map(([label, n, c, t]) =>
-    `<span class="sw" style="background:${c}"></span><span>${label}</span><span class="n">${n}</span>` +
-    `<span class="t">${t != null ? dur(t) + " to settle" : ""}</span>`).join("");
-}
-
-/* ---- Where your time went: donut ---- */
-function drawDonut(d) {
-  const svg = $("#donut"); svg.innerHTML = "";
-  const total = d.where.reduce((a, [, s]) => a + s, 0);
-  let items = d.where.slice(0, 4);
-  const rest = d.where.slice(4).reduce((a, [, s]) => a + s, 0);
-  if (rest > 0) items.push(["Other", rest]);
-  const color = (i, name) => name === "Other" ? "var(--s-other)" : SERIES[i];
-  const cx = 95, cy = 95, r = 74, w = 30;
-  if (!total) {
-    svg.appendChild(el("circle", {cx, cy, r, fill: "none", stroke: "var(--grid)", "stroke-width": w}));
-  }
-  let a0 = -Math.PI / 2;
-  items.forEach(([name, s], i) => {
-    const frac = s / total, a1 = a0 + frac * 2 * Math.PI;
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    const p = (a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-    const [x0, y0] = p(a0), [x1, y1] = p(Math.min(a1, a0 + 2 * Math.PI - 0.0001));
-    const path = el("path", {d: `M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1}`, fill: "none",
-      stroke: color(i, name), "stroke-width": w});
-    hover(path, `${esc(name)}<br>${dur(s)} · ${pct(frac)}`);
-    svg.appendChild(path);
-    // 2px surface gap between segments
-    const [gx, gy] = p(a0), [hx, hy] = [cx + (r + w / 2 + 1) * Math.cos(a0), cy + (r + w / 2 + 1) * Math.sin(a0)];
-    const [ix, iy] = [cx + (r - w / 2 - 1) * Math.cos(a0), cy + (r - w / 2 - 1) * Math.sin(a0)];
-    if (items.length > 1) svg.appendChild(el("line", {x1: ix, y1: iy, x2: hx, y2: hy, stroke: "#fff", "stroke-width": 2}));
-    a0 = a1;
-  });
-  const t1 = el("text", {x: cx, y: cy - 2, "text-anchor": "middle", "font-size": 20, "font-weight": 500, fill: "var(--ink)"});
-  t1.textContent = dur(total);
-  const t2 = el("text", {x: cx, y: cy + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--ink-3)"});
-  t2.textContent = "active";
-  svg.append(t1, t2);
-  $("#donut-legend").innerHTML = items.length ? items.map(([name, s], i) =>
-    `<span class="sw" style="background:${color(i, name)}"></span><span>${esc(name)}</span>` +
-    `<span class="v">${dur(s)}</span><span class="p">${pct(s / total)}</span>`).join("")
-    : '<span></span><span class="sub">Nothing logged yet.</span>';
-}
-
-/* ---- Time to refocus: smooth lines ---- */
-function monotonePath(pts) {
-  // Fritsch-Carlson monotone cubic: smooth like the inspiration, never overshoots below zero.
-  if (pts.length < 2) return "";
-  const n = pts.length, dx = [], m = [], t = [];
-  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i+1][0] - pts[i][0]; m[i] = (pts[i+1][1] - pts[i][1]) / (dx[i] || 1); }
-  t[0] = m[0]; t[n-1] = m[n-2];
-  for (let i = 1; i < n - 1; i++) t[i] = m[i-1] * m[i] <= 0 ? 0 : (m[i-1] + m[i]) / 2;
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
-    d += ` C${pts[i][0] + h},${pts[i][1] + h * t[i]} ${pts[i+1][0] - h},${pts[i+1][1] - h * t[i+1]} ${pts[i+1][0]},${pts[i+1][1]}`;
-  }
-  return d;
-}
-
-function drawChart(d) {
-  const box = $("#chart"); box.innerHTML = "";
-  const W = box.clientWidth || 900, H = 280, L = 40, R = 16, T = 12, B = 28;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Minutes to refocus after each break"});
-  box.appendChild(svg);
-
-  // Points: per break for one day, per day (medians) for longer ranges.
-  let series, xLabel, xmin, xmax;
-  if (d.days === 1) {
-    const pts = d.breaks.filter(b => b.settle_s != null).map(b => ({x: b.end, y: b.settle_s / 60, b}));
-    series = [pts.filter(p => p.b.cliffhanger), pts.filter(p => !p.b.cliffhanger)];
-    const xs = d.breaks.map(b => b.end);
-    xmin = Math.min(...xs); xmax = Math.max(...xs);
-    if (!isFinite(xmin)) { const now = Date.now() / 1000; xmin = now - 8 * 3600; xmax = now; }
-    if (xmax - xmin < 3600) { xmin -= 1800; xmax += 1800; }
-    xLabel = clock;
-    $("#chart-sub").textContent = "each dot is one break";
-  } else {
-    const ts = day => new Date(day + "T12:00:00").getTime() / 1000;
-    series = [
-      d.per_day.filter(p => p.with_cliffhanger != null).map(p => ({x: ts(p.date), y: p.with_cliffhanger / 60, p})),
-      d.per_day.filter(p => p.without_cliffhanger != null).map(p => ({x: ts(p.date), y: p.without_cliffhanger / 60, p})),
-    ];
-    xmin = ts(d.per_day[0].date); xmax = ts(d.per_day[d.per_day.length - 1].date);
-    xLabel = day;
-    $("#chart-sub").textContent = "median per day";
-  }
-  const all = series.flat();
-  const ymax = Math.max(5, Math.ceil(Math.max(0, ...all.map(p => p.y)) / 5) * 5);
-  const X = x => L + (W - L - R) * (xmax === xmin ? 0.5 : (x - xmin) / (xmax - xmin));
-  const Y = y => T + (H - T - B) * (1 - y / ymax);
-
-  // grid + axes (recessive)
-  const g = el("g", {class: "axis"}); svg.appendChild(g);
-  for (let i = 0; i <= 4; i++) {
-    const v = ymax * i / 4, y = Y(v);
-    g.appendChild(el("line", {x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--grid)"}));
-    const t = el("text", {x: L - 8, y: y + 4, "text-anchor": "end"}); t.textContent = v === 0 ? "0" : v + "m"; g.appendChild(t);
-  }
-  const ticks = d.days === 1 ? 6 : Math.min(d.per_day.length, 8);
-  for (let i = 0; i < ticks; i++) {
-    const x = xmin + (xmax - xmin) * i / Math.max(1, ticks - 1);
-    const t = el("text", {x: X(x), y: H - 6, "text-anchor": "middle"}); t.textContent = xLabel(x); g.appendChild(t);
-  }
-
-  // gradient fill under the teal line, like the inspiration
-  const defs = el("defs"); svg.appendChild(defs);
-  [["gt", "#0a81a3"], ["gc", "#ec5f4f"]].forEach(([id, c]) => {
-    const lg = el("linearGradient", {id, x1: 0, y1: 0, x2: 0, y2: 1});
-    lg.append(el("stop", {offset: "0%", "stop-color": c, "stop-opacity": 0.14}), el("stop", {offset: "100%", "stop-color": c, "stop-opacity": 0}));
-    defs.appendChild(lg);
-  });
-
-  const colors = ["var(--s-teal)", "var(--s-coral)"], fills = ["url(#gt)", "url(#gc)"];
-  series.forEach((pts, si) => {
-    pts.sort((a, b) => a.x - b.x);
-    const xy = pts.map(p => [X(p.x), Y(p.y)]);
-    if (xy.length > 1) {
-      const line = monotonePath(xy);
-      svg.appendChild(el("path", {d: `${line} L${xy[xy.length-1][0]},${Y(0)} L${xy[0][0]},${Y(0)} Z`, fill: fills[si]}));
-      svg.appendChild(el("path", {d: line, fill: "none", stroke: colors[si], "stroke-width": 2}));
-    }
-    pts.forEach((p, i) => {
-      const [x, y] = xy[i];
-      const c = el("circle", {cx: x, cy: y, r: 4.5, fill: colors[si], stroke: "#fff", "stroke-width": 2});
-      svg.appendChild(c);
-      const hit = el("circle", {cx: x, cy: y, r: 12, fill: "transparent"});
-      const html = p.b
-        ? `${clock(p.b.start)}–${clock(p.b.end)} break (${dur(p.b.seconds)})<br>Settled after <b>${dur(p.b.settle_s)}</b>, ${p.b.switches} switches` +
-          (p.b.cliffhanger ? `<br>Cliffhanger: “${esc(p.b.cliffhanger.note)}”` : "")
-        : `${p.p.date}: median ${dur(p.y * 60)} (${p.p.breaks} breaks)`;
-      hover(hit, html);
-      svg.appendChild(hit);
-    });
-  });
-  if (!all.length) {
-    const t = el("text", {x: W / 2, y: H / 2, "text-anchor": "middle", fill: "var(--ink-3)", "font-size": 13});
-    t.textContent = "No settled breaks in this range yet.";
-    svg.appendChild(t);
-  }
-
-  const s = d.summary;
-  const hv = v => v == null ? '<i>not enough yet</i>' : `<b>${dur(v)}</b>`;
-  $("#refocus-hero").innerHTML =
-    `${hv(s.with_cliffhanger.median_settle_s)}<span class="sub">with a cliffhanger</span><span style="width:22px"></span>` +
-    `${hv(s.without_cliffhanger.median_settle_s)}<span class="sub">without</span>`;
-}
-
-/* ---- Big numbers ---- */
-function drawBigs(d) {
-  const t = d.totals;
-  $("#bigs").innerHTML = [
-    [dur(t.median_settle_s), "typical time to settle back in after a break"],
-    [t.median_switches ?? "–", "tab and app switches in the first 5 minutes back"],
-    [t.back_on_task_pct == null ? "–" : Math.round(t.back_on_task_pct) + "%", "of breaks where you came back to the same task"],
-    [t.cliffhangers, "cliffhangers left before a break"],
-  ].map(([v, l]) => `<div class="big"><b>${v}</b><span>${l}</span></div>`).join("");
-  $("#other").innerHTML = [
-    [dur(t.active_s), "active at the Mac"],
-    [dur(t.longest_block_s), "longest stretch without a break"],
-    [dur(t.away_s), "away on breaks"],
-  ].map(([v, l]) => `<div class="big"><b>${v}</b><span>${l}</span></div>`).join("");
-}
-
-/* ---- Breaks table ---- */
-function drawBreaks(d) {
-  if (!d.breaks.length) { $("#breaks-table").innerHTML = '<div class="empty">No breaks in this range yet.</div>'; return; }
-  const tag = b => b.on_task == null ? '<span class="tag na">–</span>' : b.on_task ? '<span class="tag yes">Yes</span>' : '<span class="tag no">No</span>';
-  $("#breaks-table").innerHTML = `<table><thead><tr><th>Left</th><th>Away</th><th>Was in</th><th>Cliffhanger</th>
-    <th>Settled after</th><th>Switches</th><th>Same task?</th></tr></thead><tbody>` +
-    d.breaks.slice().reverse().map(b => `<tr>
-      <td class="num">${d.days > 1 ? day(b.start) + " " : ""}${clock(b.start)}</td>
-      <td class="num">${dur(b.seconds)}</td>
-      <td>${esc(b.app || "–")}${b.site ? ` <span class="muted">${esc(b.site)}</span>` : ""}</td>
-      <td>${b.cliffhanger ? `<span class="note">“${esc(b.cliffhanger.note)}”</span>` : '<span class="muted">–</span>'}</td>
-      <td class="num">${b.settle_s == null ? '<span class="muted">never</span>' : dur(b.settle_s)}</td>
-      <td class="num">${b.switches}</td><td>${tag(b)}</td></tr>`).join("") + "</tbody></table>";
-}
-
-/* ---- Places ---- */
-async function drawPlaces() {
-  const places = await (await fetch("/api/places")).json();
-  $("#places-table").innerHTML = `<table><thead><tr><th>Name</th><th>Code</th><th>Time logged</th><th>Last seen</th><th></th></tr></thead><tbody>` +
-    places.map(p => `<tr><td>${p.label ? esc(p.label) : '<span class="muted">unnamed</span>'}</td><td class="num muted">${esc(p.net_id)}</td>
-      <td class="num">${dur(p.n * 5)}</td><td class="num">${day(p.last_seen)} ${clock(p.last_seen)}</td>
-      <td><button class="btn ghost" data-net="${esc(p.net_id)}">Name it</button></td></tr>`).join("") + "</tbody></table>";
-  document.querySelectorAll("[data-net]").forEach(b => b.onclick = async () => {
-    const label = prompt("Name this place (for example: dorm, home):");
-    if (!label) return;
-    await fetch("/api/places", {method: "POST", body: JSON.stringify({net_id: b.dataset.net, label})});
-    drawPlaces();
-  });
-}
-
-async function status() {
-  const st = await (await fetch("/api/status")).json();
-  const ago = st.last_ts ? Date.now() / 1000 - st.last_ts : Infinity;
-  const live = ago < 60;
-  $("#status").innerHTML = `<span class="dot" style="background:${live ? "var(--s-green)" : "var(--s-other)"}"></span>` +
-    (live ? "Recording" : "Not recording") + `<br><span class="muted">${st.samples.toLocaleString()} samples</span>`;
-}
-
-async function load() {
-  DATA = await (await fetch("/api/overview?days=" + DAYS)).json();
-  drawOutcomes(DATA); drawDonut(DATA); drawChart(DATA); drawBigs(DATA); drawBreaks(DATA);
-  status();
-}
-
-/* Navigation */
-function show(view) {
-  document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("on", a.dataset.view === view));
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
-  $("#title").textContent = {today: "Overview", breaks: "Breaks", places: "Places"}[view];
-  $("#range").style.visibility = view === "places" ? "hidden" : "visible";
-  if (view === "places") drawPlaces();
-}
-document.querySelectorAll(".nav a").forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.view); history.replaceState(null, "", "#" + a.dataset.view); });
-document.querySelectorAll("#range button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#range button").forEach(x => x.classList.toggle("on", x === b));
-  DAYS = +b.dataset.days; load();
-});
-
-/* Cliffhanger from the dashboard */
-$("#cliff-btn").onclick = () => { $("#cliff-note").value = ""; $("#cliff").showModal(); };
-$("#cliff-cancel").onclick = () => $("#cliff").close();
-$("#cliff-save").onclick = async () => {
-  const note = $("#cliff-note").value.trim();
-  if (!note) return;
-  await fetch("/api/cliffhanger", {method: "POST", body: JSON.stringify({note})});
-  $("#cliff").close();
-};
-
-window.addEventListener("resize", () => DATA && drawChart(DATA));
-show((location.hash || "#today").slice(1).replace("today", "today"));
-load();
-setInterval(load, 60000);
-</script>
+<script src="/static/app.js"></script>
 </body>
 </html>
