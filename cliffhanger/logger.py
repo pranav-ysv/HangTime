@@ -53,7 +53,7 @@ class Logger:
 
     def tick(self):
         """Take one sample. Returns the presence event ('left' / 'returned' / None)."""
-        if self.paused:
+        if self.paused or time.time() < (config.PAUSED_UNTIL or 0):    # paused from the menu or Settings
             return None
         ts = time.time()
         app, bundle, raw_title = sensors.frontmost_window()

@@ -99,6 +99,7 @@ class HangTimeApp(rumps.App):
     def tick(self, _):
         self.ticks += 1
         if self.ticks % 12 == 1:                 # about once a minute
+            config.apply_settings(self.logger.con)    # pick up changes made in Settings
             self.refresh_account()
             self.maybe_weekly_recap()
         event = self.logger.tick()
@@ -114,9 +115,10 @@ class HangTimeApp(rumps.App):
         c = store.pending_cliffhanger(con, uid)
         if c:
             store.mark_returned(con, c["id"], self.logger.last["ts"])
-            notify("Where you left off", c["note"])
-            self.set_title("\u21a9 " + c["note"][:28])
-            self.showing = c
+            if config.SHOW_ON_RETURN:
+                notify("Where you left off", c["note"])
+                self.set_title("\u21a9 " + c["note"][:28])
+                self.showing = c
             return
         # Same page on screen for the whole "break", Mac never slept: maybe he was reading or watching.
         long_ok = brk and (brk["end"] - brk["start"]) <= config.ASK_HERE_MAX_BREAK_S
@@ -142,14 +144,14 @@ class HangTimeApp(rumps.App):
 
     def nudge(self):
         """A gentle reminder to leave a cliffhanger next time, at most every few hours."""
-        if time.time() - self.last_nudge > config.NUDGE_EVERY_S:
+        if config.NUDGE_EVERY_S and time.time() - self.last_nudge > config.NUDGE_EVERY_S:
             self.last_nudge = time.time()
             notify("Welcome back", "Leave a cliffhanger next time.")
 
     def maybe_weekly_recap(self):
         now = dt.datetime.now()
         week = now.strftime("%G-W%V")
-        if now.weekday() == config.RECAP_WEEKDAY and now.hour >= config.RECAP_HOUR \
+        if config.RECAP_WEEKDAY >= 0 and now.weekday() == config.RECAP_WEEKDAY and now.hour >= config.RECAP_HOUR \
                 and store.get_setting(self.logger.con, "recap_sent") != week and store.active_user(self.logger.con):
             store.set_setting(self.logger.con, "recap_sent", week)
             notify("Weekly recap", "Ready to view.")

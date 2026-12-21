@@ -7,7 +7,7 @@ Run from the repo root: python3 tools/make_logo.py
 from pathlib import Path
 
 INK, TILE, EDGE = "#f3efe9", "#232323", "#3a3a3a"   # cream line, deep-grey tile, tile edge
-DOT = "#e0592a"                                      # between the light and dark accents, reads on both
+DOT = "#2fbf6a"                                      # leaf green, between the light and dark accents
 ROOT = Path(__file__).resolve().parents[1]
 
 

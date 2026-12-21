@@ -58,9 +58,10 @@ CLIFFHANGER_ATTACH_S = 10 * 60
 
 # ---- Privacy ----------------------------------------------------------------
 # For these apps only the app name is stored, never the window title.
-TITLE_BLOCKLIST_APPS = {
+BASE_TITLE_BLOCKLIST_APPS = {
     "1Password", "Bitwarden", "Keychain Access", "Passwords", "System Settings",
 }
+TITLE_BLOCKLIST_APPS = set(BASE_TITLE_BLOCKLIST_APPS)
 # Windows whose title contains any of these are stored with the title removed.
 TITLE_BLOCKLIST_WORDS = ["Private Browsing", "Incognito", "InPrivate"]
 # Websites never to record, even as a bare domain. Add any here.
@@ -69,3 +70,74 @@ SITE_BLOCKLIST = set()
 # ---- Dashboard ----------------------------------------------------------------
 DASHBOARD_HOST = "127.0.0.1"   # only reachable from this Mac
 DASHBOARD_PORT = 8765
+
+# ---- More settings the user can change in Settings --------------------------------
+SHOW_ON_RETURN = True          # show the cliffhanger (notification + menu bar) when he comes back
+PAUSED_UNTIL = 0.0             # recording paused until this unix time (0 = not paused)
+
+# Settings the dashboard may change. Each is (type, allowed range or choices).
+# Saved in the settings table as "cfg:<NAME>" and applied by apply_settings().
+EDITABLE = {
+    "AWAY_AFTER_IDLE_S": (int, (60, 600)),
+    "SETTLE_S": (int, (60, 600)),
+    "NUDGE_EVERY_S": (int, (0, 24 * 3600)),        # 0 = never remind
+    "RECAP_WEEKDAY": (int, (-1, 6)),               # -1 = no weekly recap notification
+    "SHOW_ON_RETURN": (bool, None),
+    "PAUSED_UNTIL": (float, (0, 4e9)),
+    "SITE_BLOCKLIST": (list, None),
+    "TITLE_BLOCKLIST_APPS": (list, None),
+}
+DEFAULTS = {k: (sorted(v) if isinstance(v, set) else v)
+            for k, v in globals().items() if k in EDITABLE}
+
+
+def _coerce(name, value):
+    kind, rng = EDITABLE[name]
+    if kind is bool:
+        return value in (True, "true", "True", "1", 1)
+    if kind is list:
+        items = value if isinstance(value, list) else []
+        return sorted({str(x).strip().lower() if name == "SITE_BLOCKLIST" else str(x).strip()
+                       for x in items if str(x).strip()})[:200]
+    v = kind(value)
+    lo, hi = rng
+    if not lo <= v <= hi:
+        raise ValueError(f"{name} must be between {lo} and {hi}")
+    return v
+
+
+def current_settings():
+    return {k: (sorted(globals()[k]) if isinstance(globals()[k], set) else globals()[k]) for k in EDITABLE}
+
+
+def apply_settings(con):
+    """Load the saved settings into this module, so every part of the app sees them."""
+    import json
+    rows = dict(con.execute("SELECT key, value FROM settings WHERE key LIKE 'cfg:%'").fetchall())
+    g = globals()
+    for name in EDITABLE:
+        raw = rows.get("cfg:" + name)
+        try:
+            val = _coerce(name, json.loads(raw)) if raw is not None else DEFAULTS[name]
+        except (ValueError, TypeError):
+            val = DEFAULTS[name]
+        if name == "SITE_BLOCKLIST":
+            val = set(val)
+        elif name == "TITLE_BLOCKLIST_APPS":
+            val = set(BASE_TITLE_BLOCKLIST_APPS) | set(val)
+        g[name] = val
+
+
+def save_settings(con, changes):
+    """Validate and save {NAME: value}; unknown names are refused."""
+    import json
+    for name, value in changes.items():
+        if name not in EDITABLE:
+            raise ValueError(f"unknown setting {name}")
+        v = _coerce(name, value)
+        if name == "TITLE_BLOCKLIST_APPS":
+            v = [x for x in v if x not in BASE_TITLE_BLOCKLIST_APPS]
+        con.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value", ("cfg:" + name, json.dumps(v)))
+    con.commit()
+    apply_settings(con)

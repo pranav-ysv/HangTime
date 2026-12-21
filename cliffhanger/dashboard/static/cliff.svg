@@ -19,7 +19,7 @@
     <ellipse cx="62" cy="150" rx="20" ry="25" fill="#a8673f"/>
     <ellipse cx="64" cy="152" rx="11.5" ry="15" fill="#f1cfa6"/>
     <!-- shorts -->
-    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#c2410c"/>
+    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#2f6fe4"/>
     <!-- leg wrapped round the rope -->
     <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#3b2416" stroke-width="11"/>
     <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#a8673f" stroke-width="7"/>

@@ -137,6 +137,8 @@ def _migrate(con):
     _add_column(con, "cliffhangers", "user_id", "INTEGER")
     _add_column(con, "checkins", "user_id", "INTEGER")
     _add_column(con, "checkins", "habit_id", "INTEGER")
+    _add_column(con, "cliffhangers", "done_ts", "REAL")          # he marked the next step done
+    _add_column(con, "habits", "direction", "TEXT DEFAULT 'more'")   # 'more' = at least, 'less' = at most
     con.execute("CREATE INDEX IF NOT EXISTS samples_user_ts ON samples(user_id, ts)")
     con.commit()
 
@@ -156,6 +158,15 @@ def set_setting(con, key, value):
     con.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, None if value is None else str(value)))
     con.commit()
+
+
+def get_pref(con, uid, key, default=None):
+    """A per-account preference (e.g. whether the welcome tour was seen)."""
+    return get_setting(con, f"u{int(uid)}:{key}", default)
+
+
+def set_pref(con, uid, key, value):
+    set_setting(con, f"u{int(uid)}:{key}", value)
 
 
 def active_user(con):
@@ -209,6 +220,19 @@ def pending_cliffhanger(con, uid=None):
     return dict(row) if row else None
 
 
+def current_cliffhanger(con, uid, within_s=12 * 3600, now=None):
+    """The latest next step he hasn't marked done, if written in the last 12 hours."""
+    row = con.execute(
+        "SELECT * FROM cliffhangers WHERE user_id = ? AND done_ts IS NULL AND ts >= ? ORDER BY ts DESC LIMIT 1",
+        (uid, (now or time.time()) - within_s)).fetchone()
+    return dict(row) if row else None
+
+
+def finish_cliffhanger(con, uid, cid):
+    con.execute("UPDATE cliffhangers SET done_ts = ? WHERE id = ? AND user_id = ?", (time.time(), cid, uid))
+    con.commit()
+
+
 def mark_returned(con, cid, ts):
     con.execute("UPDATE cliffhangers SET returned_ts = ?, shown = 1 WHERE id = ?", (ts, cid))
     con.commit()
@@ -242,15 +266,36 @@ def break_answers_between(con, t0, t1, uid=None):
 HABIT_KINDS = ("site", "app", "title")
 
 
-def add_habit(con, uid, name, match_kind, match_value, min_minutes=10, start_hour=None, end_hour=None):
+def _check_habit(name, match_kind, match_value, direction):
     if match_kind not in HABIT_KINDS:
         raise ValueError("match_kind must be site, app or title")
+    if direction not in ("more", "less"):
+        raise ValueError("direction must be more or less")
+    if not str(name).strip() or not str(match_value).strip():
+        raise ValueError("name and target are needed")
+
+
+def add_habit(con, uid, name, match_kind, match_value, min_minutes=10, start_hour=None, end_hour=None,
+              direction="more"):
+    _check_habit(name, match_kind, match_value, direction)
     cur = con.execute(
-        "INSERT INTO habits (user_id, name, match_kind, match_value, min_minutes, start_hour, end_hour, created_ts) "
-        "VALUES (?,?,?,?,?,?,?,?)",
-        (uid, name.strip(), match_kind, match_value.strip(), float(min_minutes), start_hour, end_hour, time.time()))
+        "INSERT INTO habits (user_id, name, match_kind, match_value, min_minutes, start_hour, end_hour, created_ts, "
+        "direction) VALUES (?,?,?,?,?,?,?,?,?)",
+        (uid, name.strip(), match_kind, match_value.strip(), float(min_minutes), start_hour, end_hour, time.time(),
+         direction))
     con.commit()
     return cur.lastrowid
+
+
+def update_habit(con, uid, habit_id, name, match_kind, match_value, min_minutes, start_hour=None, end_hour=None,
+                 direction="more"):
+    """Change a habit's goal. Past days are re-scored against the new goal."""
+    _check_habit(name, match_kind, match_value, direction)
+    con.execute("UPDATE habits SET name = ?, match_kind = ?, match_value = ?, min_minutes = ?, start_hour = ?, "
+                "end_hour = ?, direction = ? WHERE id = ? AND user_id = ?",
+                (name.strip(), match_kind, match_value.strip(), float(min_minutes), start_hour, end_hour, direction,
+                 habit_id, uid))
+    con.commit()
 
 
 def habits(con, uid, include_archived=False):

@@ -22,6 +22,13 @@ needs a signed-in session (HttpOnly cookie).
   GET  /api/recap              weekly recap
   POST /api/checkin            {habit_id, answers: [q1..q4]}
   POST /api/cliffhanger        {note}
+  GET  /api/home               totals since the start, for the Home page
+  GET  /api/insights?days=     findings in plain English, each with one thing to try
+  GET  /api/cliffhanger/current  the next step he left and hasn't marked done
+  POST /api/cliffhanger/done   {id}
+  POST /api/habits/update      {id, name, match_kind, match_value, min_minutes, start_hour, end_hour, direction}
+  GET  /api/prefs  POST /api/prefs   per-account choices (welcome tour seen, how chatty Cliff is)
+  GET  /api/settings  POST /api/settings   Mac-wide settings (break rules, reminders, privacy lists, pause)
   GET  /api/export             download everything stored for this account (JSON)
   POST /api/delete             {what: "data" | "account", confirm: "<email>"}
 """
@@ -44,6 +51,7 @@ HERE = Path(__file__).parent
 PAGE = HERE / "index.html"
 STATIC = HERE / "static"
 COOKIE = "ch_session"
+PREFS = {"onboarded": "", "cliff_mode": "normal"}     # per-account choices and their defaults
 MAX_BODY = 64 * 1024
 
 
@@ -103,6 +111,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (STATIC / "logo.svg").read_bytes(), "image/svg+xml")
 
         con = store.connect()
+        config.apply_settings(con)
         try:
             if url.path == "/api/setup":
                 return self._json({"has_users": auth.has_users(con)})
@@ -129,6 +138,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(analysis.places_compare(con, uid))
             elif p == "/api/recap":
                 self._json(analysis.weekly_recap(con, uid))
+            elif p == "/api/home":
+                self._json(analysis.home(con, uid))
+            elif p == "/api/insights":
+                days = max(1, min(int(q.get("days", ["7"])[0]), 90))
+                o = analysis.overview(con, days, uid=uid)
+                self._json(analysis.insights(o, store.habits(con, uid), len(store.labels(con, uid))))
+            elif p == "/api/cliffhanger/current":
+                self._json(store.current_cliffhanger(con, uid))
+            elif p == "/api/prefs":
+                self._json({k: store.get_pref(con, uid, k, d) for k, d in PREFS.items()})
+            elif p == "/api/settings":
+                self._json({**config.current_settings(), "data_dir": str(config.DATA_DIR),
+                            "base_title_blocklist": sorted(config.BASE_TITLE_BLOCKLIST_APPS)})
             elif p == "/api/export":
                 body = json.dumps(store.export_user(con, uid), default=str, indent=1).encode()
                 name = time.strftime("cliffhanger-export-%Y-%m-%d.json")
@@ -146,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "forbidden"}, 403)
         data = self._body()
         con = store.connect()
+        config.apply_settings(con)
         try:
             if path == "/api/auth/signup":
                 try:
@@ -175,8 +198,31 @@ class Handler(BaseHTTPRequestHandler):
                         return None if v in (None, "") else max(0, min(24, int(v)))
                     hid = store.add_habit(con, uid, data["name"], data["match_kind"], data["match_value"],
                                           float(data.get("min_minutes") or 10),
-                                          hour(data.get("start_hour")), hour(data.get("end_hour")))
+                                          hour(data.get("start_hour")), hour(data.get("end_hour")),
+                                          data.get("direction") or "more")
                     self._json({"ok": True, "id": hid})
+                elif path == "/api/habits/update":
+                    def hour(v):
+                        return None if v in (None, "") else max(0, min(24, int(v)))
+                    store.update_habit(con, uid, int(data["id"]), data["name"], data["match_kind"],
+                                       data["match_value"], float(data.get("min_minutes") or 10),
+                                       hour(data.get("start_hour")), hour(data.get("end_hour")),
+                                       data.get("direction") or "more")
+                    self._json({"ok": True})
+                elif path == "/api/cliffhanger/done":
+                    store.finish_cliffhanger(con, uid, int(data["id"]))
+                    self._json({"ok": True})
+                elif path == "/api/prefs":
+                    for k, v in data.items():
+                        if k not in PREFS:
+                            return self._json({"error": f"unknown preference {k}"}, 400)
+                        if k == "cliff_mode" and v not in ("quiet", "normal", "chatty"):
+                            return self._json({"error": "cliff_mode must be quiet, normal or chatty"}, 400)
+                        store.set_pref(con, uid, k, str(v)[:20])
+                    self._json({"ok": True})
+                elif path == "/api/settings":
+                    config.save_settings(con, data)
+                    self._json({"ok": True, **config.current_settings()})
                 elif path == "/api/habits/archive":
                     store.archive_habit(con, uid, int(data["id"]))
                     self._json({"ok": True})
@@ -199,8 +245,9 @@ class Handler(BaseHTTPRequestHandler):
                         "AND (site IS NULL OR site NOT IN ('127.0.0.1', 'localhost')) ORDER BY ts DESC LIMIT 1",
                         (uid, time.time() - 600)).fetchone()
                     app, title, site = (row["app"], row["title"], row["site"]) if row else (None, None, None)
-                    store.add_cliffhanger(con, str(data["note"]).strip()[:280], app, title, site=site, user_id=uid)
-                    self._json({"ok": True})
+                    cid = store.add_cliffhanger(con, str(data["note"]).strip()[:280], app, title, site=site,
+                                                user_id=uid)
+                    self._json({"ok": True, "id": cid, "app": app, "site": site})
                 elif path == "/api/delete":
                     if (data.get("confirm") or "").strip().lower() != user["email"]:
                         return self._json({"error": "Email doesn't match."}, 400)

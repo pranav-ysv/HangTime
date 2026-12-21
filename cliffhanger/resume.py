@@ -66,7 +66,7 @@ def refocus(brk, samples, before=None, labels=None):
     """
     ret = brk["end"]
     after = [s for s in samples if ret <= s["ts"] <= ret + config.RESUME_WINDOW_S]
-    out = {"settle_s": None, "switches": 0, "on_task": None, "distraction_s": 0.0}
+    out = {"settle_s": None, "switches": 0, "on_task": None, "distraction_s": 0.0, "first_after": None}
 
     prev = None
     run_start, run_ref = None, None
@@ -78,6 +78,8 @@ def refocus(brk, samples, before=None, labels=None):
             run_start, run_ref = None, None
         if prev is not None and not same_place(prev, s) and s["ts"] - ret <= config.SWITCH_WINDOW_S:
             out["switches"] += 1
+        if out["first_after"] is None:
+            out["first_after"] = s.get("site") or s.get("app")      # the first thing he opened on return
         distracting = label_of(s, labels) == "distraction"
         if out["settle_s"] is None and distracting and prev is not None:
             out["distraction_s"] += min(s["ts"] - prev["ts"], config.GAP_MEANS_AWAY_S)

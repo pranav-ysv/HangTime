@@ -53,7 +53,11 @@ def day_result(habit, samples):
         if first is None:
             first = a["ts"]
     minutes = secs / 60
-    return {"minutes": round(minutes, 1), "done": minutes >= habit["min_minutes"], "first_ts": first}
+    if habit.get("direction") == "less":        # a limit: the day counts if he stayed at or under it
+        done = minutes <= habit["min_minutes"]
+    else:
+        done = minutes >= habit["min_minutes"]
+    return {"minutes": round(minutes, 1), "done": done, "first_ts": first}
 
 
 def minutes_of_day(ts):
