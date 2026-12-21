@@ -5,8 +5,10 @@ Only reachable from this Mac (127.0.0.1).
   GET  /                 the dashboard page
   GET  /api/status       how much has been logged
   GET  /api/day?date=    blocks, breaks, resumption lags for one day (default today)
+  GET  /api/overview?days=1|7|30   everything the dashboard draws
   GET  /api/places       networks seen, with his labels
   POST /api/places       {"net_id": "...", "label": "dorm"}
+  POST /api/cliffhanger  {"note": "..."}  leave a cliffhanger from the dashboard
 """
 import datetime as dt
 import json
@@ -55,6 +57,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/day":
                 t0, t1 = day_bounds(q.get("date", [None])[0])
                 self._json(analysis.analyze_window(con, t0, t1))
+            elif url.path == "/api/overview":
+                days = max(1, min(int(q.get("days", ["1"])[0]), 90))
+                self._json(analysis.overview(con, days))
             elif url.path == "/api/places":
                 self._json(store.places(con))
             else:
@@ -63,14 +68,24 @@ class Handler(BaseHTTPRequestHandler):
             con.close()
 
     def do_POST(self):
-        if urlparse(self.path).path != "/api/places":
-            return self._json({"error": "not found"}, 404)
+        path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length", 0))
         data = json.loads(self.rfile.read(length) or b"{}")
         con = store.connect()
         try:
-            store.label_place(con, data["net_id"], data["label"].strip())
-            self._json({"ok": True})
+            if path == "/api/places":
+                store.label_place(con, data["net_id"], data["label"].strip())
+                self._json({"ok": True})
+            elif path == "/api/cliffhanger" and data.get("note", "").strip():
+                # Context = whatever was in front just before the dashboard (skip the browser showing it).
+                row = con.execute(
+                    "SELECT app, title, site FROM samples WHERE ts > ? AND (site IS NULL OR site != '127.0.0.1') "
+                    "ORDER BY ts DESC LIMIT 1", (__import__("time").time() - 600,)).fetchone()
+                app, title, site = (row["app"], row["title"], row["site"]) if row else (None, None, None)
+                store.add_cliffhanger(con, data["note"].strip()[:280], app, title, site=site)
+                self._json({"ok": True})
+            else:
+                self._json({"error": "not found"}, 404)
         finally:
             con.close()
 

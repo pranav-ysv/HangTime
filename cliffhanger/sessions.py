@@ -85,19 +85,21 @@ def find_blocks(samples, breaks):
         inside = [s for s in samples if t0 <= s["ts"] <= t1 and _present(s)]
         if not inside:
             continue
-        apps, places, sites = Counter(), Counter(), Counter()
+        apps, places, sites, where = Counter(), Counter(), Counter(), Counter()
         for a, b in zip(inside, inside[1:] + [None]):
             step = min((b["ts"] - a["ts"]) if b else config.SAMPLE_EVERY_S, config.GAP_MEANS_AWAY_S)
             apps[a["app"] or "?"] += step
             places[a["net_id"]] += step
             if a.get("site"):
                 sites[a["site"]] += step
+            where[a.get("site") or a["app"] or "?"] += step   # website if in a browser, else the app
         blocks.append({
             "start": t0,
             "end": t1,
             "seconds": t1 - t0,
             "apps": dict(apps.most_common()),
             "sites": dict(sites.most_common()),
+            "where": dict(where.most_common()),
             "top_app": apps.most_common(1)[0][0],
             "net_id": places.most_common(1)[0][0],
         })
