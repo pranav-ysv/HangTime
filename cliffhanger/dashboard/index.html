@@ -23,16 +23,15 @@
   <form class="auth-card" id="auth-form" novalidate>
     <img class="logo" src="/static/logo.svg" alt="">
     <h1 id="auth-title" class="bubble-text">Sign in</h1>
-    <p class="sub" id="auth-sub">Welcome back to Cliffhanger.</p>
+    <p class="sub" id="auth-sub">Welcome back.</p>
     <label class="field signup-only"><span>Name</span><input id="f-name" autocomplete="name"></label>
     <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="email"></label>
     <label class="field"><span>Password</span><input id="f-password" type="password" autocomplete="current-password"></label>
-    <label class="check signup-only"><input type="checkbox" id="f-age"><span>I am 13 or older.</span></label>
+    <label class="check signup-only"><input type="checkbox" id="f-age"><span>I'm 13 or older</span></label>
     <div class="error" id="auth-error" role="alert"></div>
     <button class="btn" type="submit" id="auth-submit">Sign in</button>
-    <div class="switch"><span id="switch-text">New here?</span> <button type="button" id="switch-mode">Create an account</button></div>
-    <p class="fine signup-only">Your account lives on this Mac. What Cliffhanger records stays here and is never uploaded.
-      Signing in also tells this Mac's tracker to record for you.</p>
+    <div class="switch"><span id="switch-text">New here?</span> <button type="button" id="switch-mode">Create account</button></div>
+    <p class="fine signup-only">Stays on this Mac.</p>
   </form>
 </div>
 
@@ -85,7 +84,7 @@
             <div class="rows" id="outcome-rows"></div>
           </section>
           <section>
-            <h2>Where your time went</h2>
+            <h2>Time spent</h2>
             <div class="donut-wrap">
               <svg id="donut" viewBox="0 0 190 190" width="190" height="190" role="img" aria-label="Time by app or website"></svg>
               <div class="legend" id="donut-legend"></div>
@@ -98,12 +97,12 @@
           <div class="hero" id="refocus-hero"></div>
           <div class="chart" id="chart"></div>
           <div class="chips">
-            <span class="chip"><span class="dot" style="background:var(--s1)"></span>With a cliffhanger</span>
-            <span class="chip"><span class="dot" style="background:var(--s2)"></span>Without</span>
+            <span class="chip"><span class="dot" style="background:var(--s1)"></span>Cliffhanger</span>
+            <span class="chip"><span class="dot" style="background:var(--s2)"></span>No cliffhanger</span>
           </div>
         </section>
         <div class="grid2">
-          <section><h2>How you come back</h2><div class="bigs" id="bigs"></div></section>
+          <section><h2>Coming back</h2><div class="bigs" id="bigs"></div></section>
           <section><h2>Your time</h2><div class="bigs bigs3" id="other"></div></section>
         </div>
       </div>
@@ -116,16 +115,13 @@
 
     <!-- BREAKS -->
     <div class="view" id="v-breaks">
-      <div class="panel"><section><h2>Every break</h2><div id="breaks-table"></div></section></div>
+      <div class="panel"><section><h2>All breaks</h2><div id="breaks-table"></div></section></div>
     </div>
 
     <!-- LABELS -->
     <div class="view" id="v-labels">
       <div class="panel"><section>
-        <h2>What counts as work?</h2>
-        <p class="sub" style="margin:-8px 0 18px;max-width:640px;line-height:1.5">Label the apps and websites you use most.
-          After a break, settling into a distraction no longer counts as getting back to work, and the time spent on
-          distractions before settling is measured.</p>
+        <h2>Label your apps</h2>
         <div id="labels-table"></div>
       </section></div>
     </div>
@@ -134,12 +130,10 @@
     <div class="view" id="v-places">
       <div class="panel"><section>
         <h2>Home vs. dorm</h2>
-        <p class="sub" style="margin:-8px 0 18px">Each day counts toward the place where most of it was spent (last 30 days).</p>
         <div class="cards" id="places-compare"></div>
       </section></div>
       <div class="panel"><section>
-        <h2>Name your places</h2>
-        <p class="sub" style="margin:-8px 0 18px">Each place is a Wi-Fi network, stored only as a code.</p>
+        <h2>Name places</h2>
         <div id="places-table"></div>
       </section></div>
     </div>
@@ -147,18 +141,15 @@
     <!-- RECAP -->
     <div class="view" id="v-recap">
       <div class="panel">
-        <section><div class="head"><h2>This week vs. last week</h2><span class="sub" id="recap-dates"></span></div>
+        <section><div class="head"><h2>This week</h2><span class="sub" id="recap-dates"></span></div>
           <div class="bigs bigs3" id="recap-bigs"></div></section>
         <div class="grid2">
           <section><h2>Best habit</h2><div id="recap-best"></div></section>
-          <section><h2>Biggest distractions</h2><div id="recap-distract"></div></section>
+          <section><h2>Top distractions</h2><div id="recap-distract"></div></section>
         </div>
       </div>
       <div class="panel"><section>
         <h2>Weekly check-in</h2>
-        <p class="sub" style="margin:-8px 0 18px;max-width:640px;line-height:1.5">Four quick questions per habit about how
-          automatic it feels (the Self-Report Behavioural Automaticity Index). Over the weeks this shows whether a habit is
-          becoming second nature, and can be compared with what the app measures.</p>
         <div id="checkins"></div>
       </section></div>
     </div>
@@ -166,19 +157,19 @@
     <!-- SETTINGS -->
     <div class="view" id="v-settings">
       <div class="panel">
-        <div class="setting"><div><h3>Appearance</h3><p>Light, dark, or match your Mac.</p></div>
+        <div class="setting"><div><h3>Theme</h3></div>
           <div class="seg" id="theme-seg"><button data-theme="system">System</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div></div>
-        <div class="setting"><div><h3>Cliff the monkey</h3><p>Show Cliff in the sidebar, reading out your stats.</p></div>
+        <div class="setting"><div><h3>Cliff</h3></div>
           <div class="seg" id="cliff-seg"><button data-cliff="on">Show</button><button data-cliff="off">Hide</button></div></div>
         <div class="setting"><div><h3>Recording</h3><p id="tracking-text"></p></div>
-          <button class="btn ghost" id="track-me">Record for me on this Mac</button></div>
-        <div class="setting"><div><h3>Export my data</h3><p>Download everything Cliffhanger has stored for your account as a JSON file.</p></div>
+          <button class="btn ghost" id="track-me">Record me</button></div>
+        <div class="setting"><div><h3>Export data</h3><p>JSON file</p></div>
           <a class="btn ghost" href="/api/export" download>Export</a></div>
-        <div class="setting"><div><h3>Delete my data</h3><p>Erase everything recorded for your account: samples, breaks, cliffhangers, habits, labels and check-ins. Your account stays.</p></div>
+        <div class="setting"><div><h3>Delete data</h3><p>Account stays</p></div>
           <button class="btn danger" data-delete="data">Delete data</button></div>
-        <div class="setting"><div><h3>Delete my account</h3><p>Erase your data and your account from this Mac. This can't be undone.</p></div>
+        <div class="setting"><div><h3>Delete account</h3><p>Can't be undone</p></div>
           <button class="btn danger" data-delete="account">Delete account</button></div>
-        <div class="setting"><div><h3>Sign out</h3><p>Recording continues for whoever signed in last, until someone else signs in or recording is paused from the menu bar.</p></div>
+        <div class="setting"><div><h3>Sign out</h3></div>
           <button class="btn ghost" id="signout">Sign out</button></div>
       </div>
     </div>
@@ -189,26 +180,26 @@
 
 <dialog id="cliff">
   <h3>Leave a cliffhanger</h3>
-  <div class="sub">Stop mid-step. What's the very next thing you'll do when you're back?</div>
-  <textarea id="cliff-note" maxlength="280" placeholder="e.g. Finish the proof of part (b), starting from the second line"></textarea>
+  <div class="sub">Your next step?</div>
+  <textarea id="cliff-note" maxlength="280" placeholder="Finish part (b)"></textarea>
   <div class="error" id="cliff-error"></div>
-  <div class="row"><button class="btn ghost" id="cliff-cancel">Cancel</button><button class="btn" id="cliff-save">Save and take a break</button></div>
+  <div class="row"><button class="btn ghost" id="cliff-cancel">Cancel</button><button class="btn" id="cliff-save">Save &amp; go</button></div>
 </dialog>
 
 <dialog id="habit-dialog">
   <form id="habit-form" novalidate>
     <h3>New habit</h3>
-    <div class="sub" style="margin-bottom:16px">Cliffhanger recognises it automatically from what's on your screen.</div>
+    <div class="sub" style="margin-bottom:16px">Detected automatically</div>
     <label class="field"><span>Name</span><input id="h-name" placeholder="Calculus practice"></label>
     <div class="two">
-      <label class="field"><span>Recognise it by</span>
-        <select id="h-kind"><option value="site">Website</option><option value="app">App</option><option value="title">Words in the window title</option></select></label>
+      <label class="field"><span>Detect by</span>
+        <select id="h-kind"><option value="site">Website</option><option value="app">App</option><option value="title">Window title</option></select></label>
       <label class="field"><span id="h-value-label">Website</span><input id="h-value" list="h-values" placeholder="canvas.ncssm.edu"></label>
     </div>
     <datalist id="h-values"></datalist>
     <div class="two">
-      <label class="field"><span>Minutes a day</span><input id="h-min" type="number" min="1" max="600" value="20"></label>
-      <label class="field"><span>Only between (optional)</span>
+      <label class="field"><span>Minutes / day</span><input id="h-min" type="number" min="1" max="600" value="20"></label>
+      <label class="field"><span>Time window</span>
         <span style="display:flex;gap:6px;align-items:center;margin:0">
           <select id="h-start"></select><span class="muted" style="margin:0">and</span><select id="h-end"></select></span></label>
     </div>
@@ -220,7 +211,7 @@
 <dialog id="delete-dialog">
   <h3 id="del-title">Delete</h3>
   <div class="sub" id="del-text"></div>
-  <label class="field" style="margin-top:16px"><span>Type your email to confirm</span><input id="del-email" autocomplete="off"></label>
+  <label class="field" style="margin-top:16px"><span>Type your email</span><input id="del-email" autocomplete="off"></label>
   <div class="error" id="del-error"></div>
   <div class="row"><button class="btn ghost" id="del-cancel">Cancel</button><button class="btn danger" id="del-go">Delete</button></div>
 </dialog>

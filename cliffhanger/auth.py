@@ -40,15 +40,15 @@ def check_password(password, stored):
 def sign_up(con, name, email, password, is_13_or_older):
     name, email = (name or "").strip(), (email or "").strip().lower()
     if not is_13_or_older:
-        raise AuthError("Cliffhanger is for people 13 and older.")
+        raise AuthError("13+ only.")
     if not name:
-        raise AuthError("Enter your name.")
+        raise AuthError("Name needed.")
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        raise AuthError("Enter a valid email address.")
+        raise AuthError("Invalid email.")
     if len(password or "") < MIN_PASSWORD:
-        raise AuthError(f"Use a password of at least {MIN_PASSWORD} characters.")
+        raise AuthError(f"Password: {MIN_PASSWORD}+ characters.")
     if con.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
-        raise AuthError("An account with that email already exists. Sign in instead.")
+        raise AuthError("Email already used.")
     first = con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
     cur = con.execute("INSERT INTO users (name, email, pw_hash, created_ts) VALUES (?,?,?,?)",
                       (name, email, hash_password(password), time.time()))
@@ -65,7 +65,7 @@ def sign_up(con, name, email, password, is_13_or_older):
 def sign_in(con, email, password):
     row = con.execute("SELECT id, pw_hash FROM users WHERE email = ?", ((email or "").strip().lower(),)).fetchone()
     if not row or not check_password(password or "", row["pw_hash"]):
-        raise AuthError("That email and password don't match.")
+        raise AuthError("Wrong email or password.")
     store.set_setting(con, "active_user", row["id"])
     return row["id"]
 

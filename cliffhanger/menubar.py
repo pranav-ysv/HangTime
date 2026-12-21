@@ -81,7 +81,7 @@ class CliffhangerApp(rumps.App):
     def refresh_account(self):
         uid = store.active_user(self.logger.con)
         row = self.logger.con.execute("SELECT name FROM users WHERE id = ?", (uid,)).fetchone() if uid else None
-        self.account_item.title = f"Recording for {row['name']}" if row else "Not signed in: open the dashboard"
+        self.account_item.title = f"Tracking {row['name']}" if row else "Sign in on dashboard"
 
     def set_title(self, text):
         self.title = text if text else (None if self.icon else "CH")
@@ -126,8 +126,7 @@ class CliffhangerApp(rumps.App):
                     own.close()
                 if button == "I was away":
                     self.nudge()
-            ask_async(f"No typing or clicking for {mins} minutes on the same page. "
-                      "Were you away from your Mac, or still here reading or watching?",
+            ask_async(f"Idle {mins} min. Were you away?",
                       ["Still here", "I was away"], "I was away", 120, answered)
         else:
             self.nudge()
@@ -136,7 +135,7 @@ class CliffhangerApp(rumps.App):
         """A gentle reminder to leave a cliffhanger next time, at most every few hours."""
         if time.time() - self.last_nudge > config.NUDGE_EVERY_S:
             self.last_nudge = time.time()
-            notify("Welcome back", "Next time, leave a cliffhanger before you go: menu bar \u2192 Take a break.")
+            notify("Welcome back", "Leave a cliffhanger next time.")
 
     def maybe_weekly_recap(self):
         now = dt.datetime.now()
@@ -144,15 +143,15 @@ class CliffhangerApp(rumps.App):
         if now.weekday() == config.RECAP_WEEKDAY and now.hour >= config.RECAP_HOUR \
                 and store.get_setting(self.logger.con, "recap_sent") != week and store.active_user(self.logger.con):
             store.set_setting(self.logger.con, "recap_sent", week)
-            notify("Your week in Cliffhanger", "Your recap and habit check-in are ready: menu bar \u2192 Weekly recap.")
+            notify("Weekly recap", "Ready to view.")
 
     # -- menu actions ------------------------------------------------------------
     def take_break(self, _):
         last = self.logger.last or {}
         win = rumps.Window(
             title="Leave a cliffhanger",
-            message="Stop mid-step. What is the very next thing you'll do when you're back?",
-            default_text="", ok="Save and go", cancel="Cancel", dimensions=(320, 60),
+            message="Your next step?",
+            default_text="", ok="Save & go", cancel="Cancel", dimensions=(320, 60),
         )
         resp = win.run()
         if resp.clicked and resp.text.strip():

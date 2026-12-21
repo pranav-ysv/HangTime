@@ -203,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"ok": True})
                 elif path == "/api/delete":
                     if (data.get("confirm") or "").strip().lower() != user["email"]:
-                        return self._json({"error": "Type your email to confirm."}, 400)
+                        return self._json({"error": "Email doesn't match."}, 400)
                     whole = data.get("what") == "account"
                     store.delete_user_data(con, uid, delete_account=whole)
                     self._json({"ok": True}, extra=self._set_cookie("", clear=True) if whole else None)

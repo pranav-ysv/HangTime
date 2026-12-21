@@ -29,69 +29,64 @@ const Cliff = (() => {
 
   function greeting(name) {
     const h = new Date().getHours(), n = name ? name.split(" ")[0] : "friend";
-    if (h < 5) return pick([`It's ${h} a.m., ${n}. Even monkeys sleep. Mostly.`, `Burning the midnight banana, ${n}?`]);
-    if (h < 12) return pick([`Morning, ${n}! I've been hanging here all night. Literally.`, `Good morning, ${n}. The rope and I are ready.`]);
-    if (h < 18) return pick([`Afternoon, ${n}. Still hanging in there? Same.`, `Hey ${n}. Peak swinging hours. Let's see the numbers.`]);
-    return pick([`Evening, ${n}. The rope and I missed you.`, `Hey ${n}. Long day? I've been hanging around all of it.`]);
+    if (h < 5) return pick([`${h} a.m., ${n}? Go to bed.`, `Midnight banana, ${n}?`]);
+    if (h < 12) return pick([`Morning, ${n}! Still hanging.`, `Morning, ${n}. Rope's ready.`]);
+    if (h < 18) return pick([`Hey ${n}. Hanging in there?`, `Afternoon, ${n}. Peak swinging.`]);
+    return pick([`Evening, ${n}. Missed you.`, `Long day, ${n}? Same.`]);
   }
 
   function statLines(o, habits) {
     const t = o.totals, s = o.summary, out = [];
     if (!t.breaks && t.active_s < 600) {
-      out.push("Nothing much to report yet today. I'm just hanging around.");
+      out.push("Quiet day. Just hanging around.");
       return out;
     }
     if (t.median_settle_s != null)
-      out.push(`After a break you take about ${dur(t.median_settle_s)} to settle back in. ` +
-        pick(["I take that long to pick which banana.", "Respectable. My record is three days.", "Not bad for a species without a tail."]));
+      out.push(`${dur(t.median_settle_s)} to refocus. ` +
+        pick(["I take that long to pick a banana.", "My record is three days.", "Not bad for no tail."]));
     const a = s.with_cliffhanger.median_settle_s, b = s.without_cliffhanger.median_settle_s;
     if (a != null && b != null) {
       out.push(a < b
-        ? `With a cliffhanger you settle in ${dur(a)}. Without one: ${dur(b)}. Leaving yourself hanging works. I'm living proof.`
-        : `Cliffhangers aren't speeding you up yet (${dur(a)} vs ${dur(b)}). Try making the next step tiny, like "write one sentence."`);
+        ? `Cliffhanger: ${dur(a)}. Without: ${dur(b)}. Hanging works. I'm proof.`
+        : `Cliffhanger ${dur(a)}, without ${dur(b)}. Make the next step tinier.`);
     }
     if (t.breaks > 0 && t.cliffhangers === 0)
-      out.push(`${t.breaks} break${t.breaks > 1 ? "s" : ""} today and zero cliffhangers. You're leaving me hanging, and that's MY job.`);
+      out.push(`${t.breaks} break${t.breaks > 1 ? "s" : ""}, zero cliffhangers. Hanging is MY job.`);
     else if (t.cliffhangers > 0)
-      out.push(`${t.cliffhangers} cliffhanger${t.cliffhangers > 1 ? "s" : ""} left today. Future you says thanks.`);
+      out.push(`${t.cliffhangers} cliffhanger${t.cliffhangers > 1 ? "s" : ""} today. Future you says thanks.`);
     if (t.median_switches != null)
       out.push(t.median_switches >= 5
-        ? `${t.median_switches} tab switches in the first five minutes back. That's more swinging than I do, and swinging is my whole job.`
-        : `Only ${t.median_switches} switch${t.median_switches === 1 ? "" : "es"} after a break. Smooth landing. Ten out of ten, would swing again.`);
+        ? `${t.median_switches} tab switches after breaks. You out-swing me.`
+        : `Only ${t.median_switches} switch${t.median_switches === 1 ? "" : "es"} after breaks. Smooth landing.`);
     if (t.median_distraction_s > 60)
-      out.push(`About ${dur(t.median_distraction_s)} on distractions before you settle. No judgment. I once watched a leaf for an hour.`);
+      out.push(`${dur(t.median_distraction_s)} distracted first. I once watched a leaf for an hour.`);
     if (t.back_on_task_pct != null)
       out.push(t.back_on_task_pct >= 50
-        ? `You get back to the exact task you left ${Math.round(t.back_on_task_pct)}% of the time. That's a good grip.`
-        : `You get back to the task you left ${Math.round(t.back_on_task_pct)}% of the time. A cliffhanger is like tying a knot in the rope so you know where you were.`);
+        ? `Same task ${Math.round(t.back_on_task_pct)}% of the time. Good grip.`
+        : `Same task only ${Math.round(t.back_on_task_pct)}% of the time. Tie a knot: leave a cliffhanger.`);
     if (t.longest_block_s > 75 * 60)
-      out.push(`${dur(t.longest_block_s)} without a single break. Impressive. Also: stand up, stretch, find a banana.`);
+      out.push(`${dur(t.longest_block_s)} straight. Go stretch. Find a banana.`);
     const unl = (o.by_label || {}).unlabelled || 0;
     if (unl > 1800)
-      out.push(`${dur(unl)} of today isn't labelled. Work? Distraction? I'm a monkey, I genuinely can't tell.`);
+      out.push(`${dur(unl)} unlabelled. Work or play? I'm a monkey. No idea.`);
     for (const h of habits || []) {
       const today = h.days[h.days.length - 1], run = h.stats.current_run;
-      if (today && today.done) out.push(`"${h.name}" is done for today. Look at you go.`);
-      else if (run >= 2) out.push(`"${h.name}": ${run} days in a row. Don't break the vine.`);
-      else if (today && today.tracked) out.push(`"${h.name}" is still waiting for you today. It's been hanging around all day, like me.`);
+      if (today && today.done) out.push(`"${h.name}" done. Look at you go.`);
+      else if (run >= 2) out.push(`"${h.name}": ${run}-day streak. Don't break the vine.`);
+      else if (today && today.tracked) out.push(`"${h.name}" is still waiting. Hanging around, like me.`);
     }
     if (habits && !habits.length)
-      out.push("No habits yet. Tell me one and I'll keep an eye on it. I have two eyes and nothing else to do.");
+      out.push("No habits yet. I've got two eyes and free time.");
     return out;
   }
 
   const PAGE = {
-    labels: ["Be honest: YouTube isn't work. Unless it's a calculus video. Then fine, I'll allow it.",
-             "Label your apps and I'll know when you're really back to work, not just back on the internet."],
-    places: ["Home vs. dorm. Habits love the same place and the same time. Watch which ones fall off when you go home.",
-             "Every network gets a code, not a name. I keep secrets. Monkeys are great at secrets."],
-    recap: ["Check-in time. Four questions, two minutes, zero bananas required.",
-            "Your weekly recap. I read it first. No spoilers, but you'll want to see the habits."],
-    settings: ["Deleting your data? Fine. I'll forget everything too. I already forgot where I put my banana.",
-               "Dark mode is nice. It's how the jungle looks after 9 p.m."],
-    breaks: ["Every break, logged. If you were just reading or watching, tell me 'Still here' and I'll un-break it.",
-             "A break is fine. A break without a cliffhanger is a cliff without a hanger."],
-    habits: ["A habit sticks when it happens at the same time, in the same place. The 'usual start' number is the one to watch."],
+    labels: ["YouTube isn't work. Unless it's calculus.", "Be honest. I'm watching."],
+    places: ["Home habits get lazy. Watch closely.", "Wi-Fi codes, not names. I keep secrets."],
+    recap: ["Four questions. Zero bananas required.", "I peeked. No spoilers."],
+    settings: ["Delete data? I already forgot my banana.", "Dark mode: jungle after 9 p.m."],
+    breaks: ["No cliffhanger? Just a cliff.", "Every break, logged. Even snack ones."],
+    habits: ["Same time, same place. That's the trick.", "Streaks are vines. Don't let go."],
   };
 
   async function build(view, name) {
@@ -131,7 +126,10 @@ const Cliff = (() => {
     const r = root();
     const svg = await fetch("/static/cliff.svg").then(x => x.text());
     r.querySelector(".cliff-art").innerHTML = svg;
-    r.querySelector(".cliff-art").onclick = () => bubble().classList.contains("on") ? next() : show(lines[idx] || "Ooh ooh! Click me again.");
+    const art = r.querySelector(".cliff-art");
+    const hop = () => { art.classList.remove("hop"); void art.offsetWidth; art.classList.add("hop"); };
+    art.addEventListener("animationend", e => { if (e.animationName === "hop") art.classList.remove("hop"); });
+    art.onclick = () => { hop(); bubble().classList.contains("on") ? next() : show(lines[idx] || "Ooh ooh!"); };
     r.querySelector(".cliff-art").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } };
     bubble().querySelector(".cliff-next").onclick = next;
     bubble().querySelector(".cliff-close").onclick = close;
