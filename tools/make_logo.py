@@ -43,6 +43,27 @@ def template():
                '<circle cx="80" cy="138" r="20" fill="#000"/>', "0 0 160 166")
 
 
+def app_icon_png(size=1024):
+    """macOS app icon: the mark on a warm-white rounded square, inset with a soft shadow (Big Sur grid)."""
+    import io
+    import cairosvg
+    from PIL import Image, ImageFilter
+    k = 1024 / 160 * 0.70                       # mark scale inside the 824-px tile
+    tx, ty = 512 - 80 * k, 512 - 86 * k          # centre the mark's visual middle
+    body = (f'<rect x="100" y="100" width="824" height="824" rx="185" fill="#fffaf3"/>'
+            f'<rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#e6e0d6" stroke-width="2"/>'
+            f'<g transform="translate({tx:.1f},{ty:.1f}) scale({k:.4f})">{mark()}</g>')
+    art = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg(body, "0 0 1024 1024").encode(),
+                                                 output_width=1024, output_height=1024))).convert("RGBA")
+    shadow = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    mask = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg(
+        '<rect x="100" y="112" width="824" height="824" rx="185" fill="#000"/>', "0 0 1024 1024").encode(),
+        output_width=1024, output_height=1024))).getchannel("A").filter(ImageFilter.GaussianBlur(14))
+    shadow.putalpha(mask.point(lambda a: a * 0.32))
+    out = Image.alpha_composite(shadow, art)
+    return out if size == 1024 else out.resize((size, size), Image.LANCZOS)
+
+
 if __name__ == "__main__":
     import cairosvg
     static = ROOT / "cliffhanger/dashboard/static"
@@ -54,4 +75,8 @@ if __name__ == "__main__":
                      output_width=36, output_height=36)
     from PIL import Image                      # mark 144 dpi so macOS shows it at 18 points
     img = ROOT / "cliffhanger/assets/menubar.png"; Image.open(img).save(img, dpi=(144, 144))
+    icon = app_icon_png()
+    icon.save(ROOT / "cliffhanger/assets/HangTime.icns",
+              append_images=[icon.resize((n, n), Image.LANCZOS) for n in (16, 32, 64, 128, 256, 512)])
+    icon.resize((256, 256), Image.LANCZOS).save(ROOT / "docs/app-icon-256.png")
     print("logo files written")

@@ -35,6 +35,10 @@ habit/automaticity model come next. See `docs/DESIGN.md`.
 itself at login (no Terminal window) and restarts if it crashes. `Uninstall Autostart.command`
 undoes that. Logs go to `data/app.log`.
 
+**Its own window:** install and update also build `~/Applications/HangTime.app` (rope icon).
+It opens the dashboard in its own window instead of a browser tab; the menu bar's
+"Open dashboard" opens it too. `tools/build_app.sh` explains how it is put together.
+
 **By hand** (for development):
 
 ```bash

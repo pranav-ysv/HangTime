@@ -28,6 +28,9 @@ echo "Installing requirements..."
 echo "Running tests..."
 .venv/bin/python -m unittest -q || { echo "Tests failed, so nothing was installed."; read -r; exit 1; }
 
+echo "Building the HangTime app..."
+bash tools/build_app.sh || echo "  (Couldn't build it; the dashboard still opens in the browser.)"
+
 # 3. Stop any copy already running (for example one started from Terminal)
 launchctl bootout "gui/$UIDN/$LABEL" 2>/dev/null
 pkill -f "m cliffhanger" 2>/dev/null
@@ -66,6 +69,7 @@ launchctl bootstrap "gui/$UIDN" "$PLIST" || { echo "macOS refused to start it.";
 
 echo ""
 echo "Done. HangTime now runs on its own: look for the rope icon in the menu bar."
+echo "Open the HangTime app from Applications (or Cmd-Space, type HangTime). Drag it to the Dock to keep it."
 echo ""
 echo "macOS will now ask a few questions about 'Python' (that is HangTime):"
 echo "  - 'Python wants to control System Events'  -> OK"

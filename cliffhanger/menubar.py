@@ -25,6 +25,15 @@ from .logger import Logger
 
 ICON = Path(__file__).parent / "assets" / "menubar.png"
 URL = f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}/"
+APP = Path.home() / "Applications" / "HangTime.app"     # built by tools/build_app.sh
+
+
+def open_window(page=""):
+    """Open HangTime's own window (the app), or the browser if the app hasn't been built."""
+    if APP.exists():
+        subprocess.Popen(["open", "-a", str(APP)] + (["--args", page] if page else []))
+    else:
+        webbrowser.open(URL + (f"#{page}" if page else ""))
 
 
 def _q(s):
@@ -67,7 +76,7 @@ class HangTimeApp(rumps.App):
             rumps.MenuItem("Take a break...", callback=self.take_break),
             None,
             rumps.MenuItem("Open dashboard", callback=self.open_dashboard),
-            rumps.MenuItem("Weekly recap", callback=lambda _: webbrowser.open(URL + "#recap")),
+            rumps.MenuItem("Weekly recap", callback=lambda _: open_window("recap")),
             self.pause_item,
         ]
         self.showing = None          # cliffhanger currently shown after a return
@@ -160,7 +169,7 @@ class HangTimeApp(rumps.App):
             self.set_title("\u23f8")
 
     def open_dashboard(self, _):
-        webbrowser.open(URL)
+        open_window()
 
     def toggle_pause(self, sender):
         self.logger.paused = not self.logger.paused
