@@ -36,6 +36,10 @@ from urllib.parse import parse_qs, urlparse
 
 from .. import analysis, auth, config, store
 
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("text/javascript", ".js")
+
 HERE = Path(__file__).parent
 PAGE = HERE / "index.html"
 STATIC = HERE / "static"

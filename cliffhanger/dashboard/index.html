@@ -22,7 +22,7 @@
 <div class="auth hidden" id="auth">
   <form class="auth-card" id="auth-form" novalidate>
     <img class="logo" src="/static/logo.svg" alt="">
-    <h1 id="auth-title">Sign in</h1>
+    <h1 id="auth-title" class="bubble-text">Sign in</h1>
     <p class="sub" id="auth-sub">Welcome back to Cliffhanger.</p>
     <label class="field signup-only"><span>Name</span><input id="f-name" autocomplete="name"></label>
     <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="email"></label>
@@ -39,7 +39,7 @@
 <!-- ================= APP ================= -->
 <div class="app hidden" id="app">
   <aside class="side">
-    <div class="brand"><img src="/static/logo.svg" alt=""><span>Cliffhanger</span></div>
+    <div class="brand"><img src="/static/logo.svg" alt=""><span class="bubble-text">Cliffhanger</span></div>
     <nav class="nav" id="nav">
       <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
       <a href="#habits" data-view="habits"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Habits</a>
@@ -48,7 +48,15 @@
       <a href="#places" data-view="places"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Places</a>
       <a href="#recap" data-view="recap"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Weekly recap</a>
     </nav>
-    <div class="grow"></div>
+    <div class="grow mascot" id="cliff-mascot">
+      <div class="cliff-art" role="button" tabindex="0" aria-label="Cliff the monkey. Click for the next tip."></div>
+      <div class="cliff-bubble" id="cliff-bubble" role="status" aria-live="polite">
+        <div class="cliff-head"><span class="bubble-text cliff-name">Cliff</span><span class="cliff-count"></span>
+          <button class="cliff-close" aria-label="Close">&times;</button></div>
+        <div class="cliff-text"></div>
+        <button class="cliff-next">Next &rarr;</button>
+      </div>
+    </div>
     <nav class="nav">
       <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
     </nav>
@@ -57,7 +65,7 @@
 
   <main>
     <div class="top">
-      <h1 id="title">Overview</h1>
+      <h1 id="title" class="bubble-text">Overview</h1>
       <div class="right">
         <div class="seg" id="range">
           <button data-days="1" class="on">Today</button><button data-days="7">7 days</button><button data-days="30">30 days</button>
@@ -160,6 +168,8 @@
       <div class="panel">
         <div class="setting"><div><h3>Appearance</h3><p>Light, dark, or match your Mac.</p></div>
           <div class="seg" id="theme-seg"><button data-theme="system">System</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div></div>
+        <div class="setting"><div><h3>Cliff the monkey</h3><p>Show Cliff in the sidebar, reading out your stats.</p></div>
+          <div class="seg" id="cliff-seg"><button data-cliff="on">Show</button><button data-cliff="off">Hide</button></div></div>
         <div class="setting"><div><h3>Recording</h3><p id="tracking-text"></p></div>
           <button class="btn ghost" id="track-me">Record for me on this Mac</button></div>
         <div class="setting"><div><h3>Export my data</h3><p>Download everything Cliffhanger has stored for your account as a JSON file.</p></div>
@@ -215,6 +225,7 @@
   <div class="row"><button class="btn ghost" id="del-cancel">Cancel</button><button class="btn danger" id="del-go">Delete</button></div>
 </dialog>
 
+<script src="/static/cliff.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

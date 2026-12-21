@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 250" role="img" aria-label="Cliff the monkey, hanging on a rope">
+  <!-- Cliff: an original cartoon monkey for Cliffhanger. Flat shapes, one outline colour. -->
+  <g stroke="#3b2416" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- tail -->
+    <path d="M46 170 C24 176 16 200 30 211 C41 219 54 210 47 200 C43 195 36 199 39 204" fill="none" stroke="#3b2416" stroke-width="8"/>
+    <path d="M46 170 C24 176 16 200 30 211 C41 219 54 210 47 200 C43 195 36 199 39 204" fill="none" stroke="#a8673f" stroke-width="4.5"/>
+    <!-- rope -->
+    <rect x="78" y="-4" width="11" height="258" rx="5" fill="#cfa66d"/>
+    <path d="M78 8 L89 18 M78 30 L89 40 M78 52 L89 62 M78 74 L89 84 M78 96 L89 106 M78 118 L89 128 M78 140 L89 150 M78 162 L89 172 M78 184 L89 194 M78 206 L89 216 M78 228 L89 238" stroke="#8a6438" stroke-width="1.6"/>
+    <!-- backpack (behind) -->
+    <rect x="30" y="126" width="24" height="36" rx="8" fill="#5e9b7a"/>
+    <path d="M32 136 H52" fill="none"/>
+    <rect x="35" y="143" width="11" height="9" rx="3" fill="#7fb796"/>
+    <!-- dangling leg -->
+    <path d="M55 176 C52 188 48 198 47 205" fill="none" stroke="#3b2416" stroke-width="11"/>
+    <path d="M55 176 C52 188 48 198 47 205" fill="none" stroke="#a8673f" stroke-width="7"/>
+    <ellipse cx="46" cy="208" rx="8" ry="5.5" fill="#f1cfa6"/>
+    <!-- body -->
+    <ellipse cx="62" cy="150" rx="20" ry="25" fill="#a8673f"/>
+    <ellipse cx="64" cy="152" rx="11.5" ry="15" fill="#f1cfa6"/>
+    <!-- shorts -->
+    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#4a6fa5"/>
+    <!-- leg wrapped round the rope -->
+    <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#3b2416" stroke-width="11"/>
+    <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#a8673f" stroke-width="7"/>
+    <ellipse cx="88" cy="196" rx="8" ry="5.5" fill="#f1cfa6"/>
+    <!-- arm reaching up -->
+    <path d="M74 134 C80 114 82 90 83 66" fill="none" stroke="#3b2416" stroke-width="11"/>
+    <path d="M74 134 C80 114 82 90 83 66" fill="none" stroke="#a8673f" stroke-width="7"/>
+    <!-- arm across to the rope -->
+    <path d="M50 140 C58 134 70 128 80 126" fill="none" stroke="#3b2416" stroke-width="11"/>
+    <path d="M50 140 C58 134 70 128 80 126" fill="none" stroke="#a8673f" stroke-width="7"/>
+    <!-- ears -->
+    <circle cx="33" cy="96" r="10.5" fill="#a8673f"/><circle cx="33" cy="96" r="5.5" fill="#f1cfa6" stroke="none"/>
+    <circle cx="84" cy="92" r="10.5" fill="#a8673f"/><circle cx="84" cy="92" r="5.5" fill="#f1cfa6" stroke="none"/>
+    <!-- head -->
+    <circle cx="58" cy="98" r="26" fill="#a8673f"/>
+    <path d="M53 73 Q54 66 58 71 Q60 65 63 72" fill="none"/>
+    <!-- face -->
+    <path d="M40 100 C38 88 48 84 58 92 C68 84 78 88 76 100 C80 116 66 122 58 121 C50 122 36 116 40 100 Z" fill="#f1cfa6"/>
+    <g class="eyes" stroke="none">
+      <ellipse cx="51" cy="98" rx="3.4" ry="4" fill="#2a1a10"/><ellipse cx="65" cy="98" rx="3.4" ry="4" fill="#2a1a10"/>
+      <circle cx="52.2" cy="96.6" r="1.2" fill="#fff"/><circle cx="66.2" cy="96.6" r="1.2" fill="#fff"/>
+    </g>
+    <ellipse cx="58" cy="105" rx="2.4" ry="1.6" fill="#3b2416" stroke="none"/>
+    <path d="M50 110 Q58 120 67 109 Q58 114 50 110 Z" fill="#8c3b33" stroke-width="1.8"/>
+    <circle cx="44" cy="108" r="4" fill="#f29b8f" stroke="none" opacity=".75"/>
+    <circle cx="72" cy="106" r="4" fill="#f29b8f" stroke="none" opacity=".75"/>
+    <!-- hands on the rope (drawn last so they grip in front of it) -->
+    <ellipse cx="83" cy="62" rx="8.5" ry="7" fill="#f1cfa6"/>
+    <path d="M77 60 H90 M77 64 H89" fill="none" stroke-width="1.2"/>
+    <ellipse cx="83" cy="126" rx="8" ry="6.5" fill="#f1cfa6"/>
+    <path d="M77 125 H89" fill="none" stroke-width="1.2"/>
+  </g>
+</svg>

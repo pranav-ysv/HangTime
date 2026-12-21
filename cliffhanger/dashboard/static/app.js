@@ -27,6 +27,8 @@ function el(tag, attrs = {}) {
   return e;
 }
 
+window.chDur = dur;
+
 /* ---------- API ---------- */
 async function api(path, body) {
   const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
@@ -36,6 +38,8 @@ async function api(path, body) {
   if (!r.ok) throw new Error(data.error || "Something went wrong.");
   return data;
 }
+
+window.chApi = (...a) => api(...a);
 
 /* ---------- Tooltip ---------- */
 const tip = $("#tip");
@@ -97,6 +101,7 @@ async function start() {
   $("#app").classList.remove("hidden");
   $("#me-initial").textContent = (ME.name || "?").trim()[0].toUpperCase();
   $("#me-name").textContent = ME.name;
+  if (!$("#cliff-mascot .cliff-art svg")) await Cliff.mount().catch(() => {});
   show((location.hash || "#overview").slice(1));
 }
 
@@ -112,6 +117,7 @@ function show(view) {
   else { btn.textContent = "Leave a cliffhanger"; btn.onclick = openCliff; }
   btn.classList.toggle("hidden", ["settings", "labels", "places", "recap"].includes(view));
   refresh();
+  Cliff.say(view, ME && ME.name);
 }
 $$(".nav a").forEach(a => a.onclick = e => { e.preventDefault(); history.replaceState(null, "", "#" + a.dataset.view); show(a.dataset.view); });
 $$("#range button").forEach(b => b.onclick = () => {
@@ -411,6 +417,7 @@ $("#habit-form").onsubmit = async e => {
   if (!(min >= 1)) { err.textContent = "Minutes a day must be at least 1."; return; }
   if ((sh === "") !== (eh === "")) { err.textContent = "Pick both times, or neither."; return; }
   try {
+    Cliff.refresh();
     await api("/api/habits", {name, match_kind: $("#h-kind").value, match_value: value, min_minutes: min,
                               start_hour: sh, end_hour: eh});
     $("#habit-dialog").close(); refresh();
@@ -520,6 +527,7 @@ $$("#theme-seg button").forEach(b => b.onclick = () => applyTheme(b.dataset.them
 
 function drawSettings() {
   $$("#theme-seg button").forEach(b => b.classList.toggle("on", b.dataset.theme === themePref()));
+  $$("#cliff-seg button").forEach(b => b.classList.toggle("on", (b.dataset.cliff === "on") === Cliff.enabled()));
   $("#tracking-text").textContent = ME.tracking
     ? "This Mac is recording for you. To stop for a while, use Pause logging in the menu bar."
     : "This Mac is recording for someone else. Sign in here makes it record for you instead.";
@@ -531,6 +539,10 @@ $("#track-me").onclick = async () => {
   try { await api("/api/auth/signin", {email: ME.email, password: pw}); ME.tracking = true; drawSettings(); status(); }
   catch (x) { alert(x.message); }
 };
+$$("#cliff-seg button").forEach(b => b.onclick = () => {
+  Cliff.setEnabled(b.dataset.cliff === "on"); drawSettings();
+  if (b.dataset.cliff === "on") Cliff.say("settings", ME && ME.name);
+});
 $("#signout").onclick = async () => { await api("/api/auth/signout", {}); ME = null; showAuth(); };
 
 let DELETE_WHAT = null;
