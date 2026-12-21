@@ -80,5 +80,18 @@ class AppBundle(unittest.TestCase):
         self.assertFalse((tmp / "Applications/HangTime.app").exists())
 
 
+class OwnWindowName(unittest.TestCase):
+    def test_logged_as_hangtime(self):
+        from cliffhanger import sensors
+        old = sensors._run
+        try:
+            sensors._run = lambda cmd: "HangTime-python\ncom.pranav-ysv.hangtime\nHangTime\n"
+            self.assertEqual(sensors.frontmost_window(), ("HangTime", "com.pranav-ysv.hangtime", "HangTime"))
+            sensors._run = lambda cmd: "Safari\ncom.apple.Safari\nHome\n"
+            self.assertEqual(sensors.frontmost_window()[0], "Safari")
+        finally:
+            sensors._run = old
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -64,6 +64,9 @@ def _run(cmd, timeout=3):
         return None
 
 
+OWN_BUNDLE = "com.pranav-ysv.hangtime"   # HangTime's own window (its process is named HangTime-python)
+
+
 def frontmost_window():
     out = _run(["osascript", "-e", _FRONT_SCRIPT])
     if out is None:
@@ -71,6 +74,8 @@ def frontmost_window():
     parts = out.rstrip("\n").split("\n")
     parts += [""] * (3 - len(parts))
     app, bundle, title = parts[0], parts[1], "\n".join(parts[2:])
+    if bundle == OWN_BUNDLE:
+        app = "HangTime"
     return app or None, bundle or None, title or None
 
 
