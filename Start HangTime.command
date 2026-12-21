@@ -24,7 +24,7 @@ echo "Running tests..."
 python -m unittest -q || { echo "Tests failed."; read -r; exit 1; }
 
 echo ""
-echo "HangTime is starting. Look for the rope icon in the menu bar."
+echo "HangTime is starting. Look for the HangTime icon in the menu bar."
 echo "If macOS asks whether Terminal may control System Events, click OK."
 echo "Dashboard: http://127.0.0.1:8765/"
 python -m cliffhanger

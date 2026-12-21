@@ -68,7 +68,7 @@ EOF
 launchctl bootstrap "gui/$UIDN" "$PLIST" || { echo "macOS refused to start it."; read -r; exit 1; }
 
 echo ""
-echo "Done. HangTime now runs on its own: look for the rope icon in the menu bar."
+echo "Done. HangTime now runs on its own: look for the HangTime icon in the menu bar."
 echo "Open the HangTime app from Applications (or Cmd-Space, type HangTime). Drag it to the Dock to keep it."
 echo ""
 echo "macOS will now ask a few questions about 'Python' (that is HangTime):"
