@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click once. After this, Cliffhanger starts by itself at login, runs with no
+# Double-click once. After this, HangTime starts by itself at login, runs with no
 # Terminal window, and restarts if it ever crashes. (Quit from the menu bar stops it
 # until the next login.) To undo: double-click "Uninstall Autostart.command".
 cd "$(dirname "$0")" || exit 1
@@ -65,9 +65,9 @@ EOF
 launchctl bootstrap "gui/$UIDN" "$PLIST" || { echo "macOS refused to start it."; read -r; exit 1; }
 
 echo ""
-echo "Done. Cliffhanger now runs on its own: look for 'CH' in the menu bar."
+echo "Done. HangTime now runs on its own: look for the rope icon in the menu bar."
 echo ""
-echo "macOS will now ask a few questions about 'Python' (that is Cliffhanger):"
+echo "macOS will now ask a few questions about 'Python' (that is HangTime):"
 echo "  - 'Python wants to control System Events'  -> OK"
 echo "  - 'Python wants to control Safari'         -> OK"
 echo "  - If it opens Accessibility settings, turn Python ON."

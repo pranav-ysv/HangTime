@@ -40,7 +40,7 @@ def ask_async(question, buttons, default, timeout_s, on_answer):
     """A dialog that doesn't freeze the logger: it runs in its own thread and calls on_answer(button or None)."""
     def run():
         btns = "{" + ", ".join(f'"{_q(b)}"' for b in buttons) + "}"
-        script = (f'display dialog "{_q(question)}" with title "Cliffhanger" buttons {btns} '
+        script = (f'display dialog "{_q(question)}" with title "HangTime" buttons {btns} '
                   f'default button "{_q(default)}" giving up after {timeout_s}')
         try:
             out = subprocess.run(["osascript", "-e", script], capture_output=True, text=True,
@@ -54,10 +54,10 @@ def ask_async(question, buttons, default, timeout_s, on_answer):
     threading.Thread(target=run, daemon=True).start()
 
 
-class CliffhangerApp(rumps.App):
+class HangTimeApp(rumps.App):
     def __init__(self):
         icon = str(ICON) if ICON.exists() else None
-        super().__init__("Cliffhanger", title=None if icon else "CH", icon=icon, template=True, quit_button="Quit")
+        super().__init__("HangTime", title=None if icon else "HT", icon=icon, template=True, quit_button="Quit")
         self.logger = Logger()
         self.account_item = rumps.MenuItem("")
         self.pause_item = rumps.MenuItem("Pause logging", callback=self.toggle_pause)
@@ -84,7 +84,7 @@ class CliffhangerApp(rumps.App):
         self.account_item.title = f"Tracking {row['name']}" if row else "Sign in on dashboard"
 
     def set_title(self, text):
-        self.title = text if text else (None if self.icon else "CH")
+        self.title = text if text else (None if self.icon else "HT")
 
     # -- timer ---------------------------------------------------------------
     def tick(self, _):
@@ -169,4 +169,4 @@ class CliffhangerApp(rumps.App):
 
 
 def run():
-    CliffhangerApp().run()
+    HangTimeApp().run()

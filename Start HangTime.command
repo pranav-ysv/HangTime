@@ -1,11 +1,11 @@
 #!/bin/bash
-# Double-click to set up (first time) and start Cliffhanger.
+# Double-click to set up (first time) and start HangTime.
 # Keep this Terminal window open while it runs; close it or press Ctrl-C to stop.
 cd "$(dirname "$0")" || exit 1
 
 # If autostart is installed, it is already running: don't start a second copy.
 if launchctl print "gui/$(id -u)/com.pranav-ysv.cliffhanger" >/dev/null 2>&1; then
-  echo "Cliffhanger already runs automatically (autostart is installed). Nothing to do."
+  echo "HangTime already runs automatically (autostart is installed). Nothing to do."
   echo "Press Return to close."; read -r; exit 0
 fi
 
@@ -24,7 +24,7 @@ echo "Running tests..."
 python -m unittest -q || { echo "Tests failed."; read -r; exit 1; }
 
 echo ""
-echo "Cliffhanger is starting. Look for 'CH' in the menu bar."
+echo "HangTime is starting. Look for the rope icon in the menu bar."
 echo "If macOS asks whether Terminal may control System Events, click OK."
 echo "Dashboard: http://127.0.0.1:8765/"
 python -m cliffhanger

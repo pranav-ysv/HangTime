@@ -1,4 +1,4 @@
-/* Cliffhanger dashboard: sign-in, Overview, Habits, Breaks, Work & distraction, Places, Weekly recap, Settings.
+/* HangTime dashboard: sign-in, Overview, Habits, Breaks, Work & distraction, Places, Weekly recap, Settings.
    Plain JavaScript, no libraries, so it works offline and Pranav can read every line. */
 "use strict";
 

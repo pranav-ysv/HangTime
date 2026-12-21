@@ -1,6 +1,6 @@
 #!/bin/bash
 # Double-click after new code arrives. Syncs this folder's Git record with GitHub
-# (without touching your files), runs the tests, and restarts Cliffhanger.
+# (without touching your files), runs the tests, and restarts HangTime.
 cd "$(dirname "$0")" || exit 1
 LABEL="com.pranav-ysv.cliffhanger"
 
@@ -17,10 +17,10 @@ fi
 
 echo "Running tests..."
 .venv/bin/pip install -q -r requirements.txt
-.venv/bin/python -m unittest -q || { echo "Tests failed, so Cliffhanger was not restarted."; read -r; exit 1; }
+.venv/bin/python -m unittest -q || { echo "Tests failed, so HangTime was not restarted."; read -r; exit 1; }
 
 if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
-  launchctl kickstart -k "gui/$(id -u)/$LABEL" && echo "Restarted. Look for 'CH' in the menu bar."
+  launchctl kickstart -k "gui/$(id -u)/$LABEL" && echo "Restarted. Look for the rope icon in the menu bar."
 else
   echo "Autostart isn't installed: double-click 'Install Autostart.command' instead."
 fi

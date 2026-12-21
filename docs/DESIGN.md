@@ -1,4 +1,7 @@
-# Cliffhanger: design notes
+# HangTime: design notes
+
+(Called Cliffhanger until December 2026. The "cliffhanger" is still the name of the
+note you leave before a break.)
 
 ## The question
 
@@ -22,7 +25,7 @@ Most habit apps count check-marks and send reminders. Research says that misses 
   restart (Altmann & Trafton). That time is called the resumption lag.
 
 Existing "where was I" tools (Atheno, Cuewake, Where Was I?) save a note and tabs.
-None measures whether it actually helped. Cliffhanger measures the resumption lag on
+None measures whether it actually helped. HangTime measures the resumption lag on
 every break, so it can compare breaks with and without a cliffhanger.
 
 ## Phases

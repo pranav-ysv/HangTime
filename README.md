@@ -1,4 +1,8 @@
-# Cliffhanger
+<img src="docs/logo-512.png" width="96" alt="HangTime logo: a ring of rope with a weight hanging from it">
+
+# HangTime
+
+*(Formerly Cliffhanger.)*
 
 A personal habit tracker for macOS that watches instead of asking. It learns Pranav's
 work habits from what his Mac is doing, measures how fast he gets back into a task
@@ -27,7 +31,7 @@ habit/automaticity model come next. See `docs/DESIGN.md`.
 
 ## Run it
 
-**Normal use:** double-click `Install Autostart.command` once. Cliffhanger then starts by
+**Normal use:** double-click `Install Autostart.command` once. HangTime then starts by
 itself at login (no Terminal window) and restarts if it crashes. `Uninstall Autostart.command`
 undoes that. Logs go to `data/app.log`.
 

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 250" role="img" aria-label="Cliff the monkey, hanging on a rope">
-  <!-- Cliff: an original cartoon monkey for Cliffhanger. Flat shapes, one outline colour. -->
+  <!-- Cliff: an original cartoon monkey for HangTime. Flat shapes, one outline colour. -->
   <g stroke="#3b2416" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <!-- tail -->
     <path d="M46 170 C24 176 16 200 30 211 C41 219 54 210 47 200 C43 195 36 199 39 204" fill="none" stroke="#3b2416" stroke-width="8"/>
@@ -19,7 +19,7 @@
     <ellipse cx="62" cy="150" rx="20" ry="25" fill="#a8673f"/>
     <ellipse cx="64" cy="152" rx="11.5" ry="15" fill="#f1cfa6"/>
     <!-- shorts -->
-    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#4a6fa5"/>
+    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#c2410c"/>
     <!-- leg wrapped round the rope -->
     <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#3b2416" stroke-width="11"/>
     <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#a8673f" stroke-width="7"/>
