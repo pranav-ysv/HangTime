@@ -23,7 +23,7 @@ echo "Building the HangTime app..."
 bash tools/build_app.sh || echo "  (Couldn't build it; the dashboard still opens in the browser.)"
 
 if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
-  launchctl kickstart -k "gui/$(id -u)/$LABEL" && echo "Restarted. Look for the rope icon in the menu bar."
+  launchctl kickstart -k "gui/$(id -u)/$LABEL" && echo "Restarted. Look for the HangTime icon in the menu bar."
   echo "Open the HangTime app from Applications (or Cmd-Space, type HangTime)."
 else
   echo "Autostart isn't installed: double-click 'Install Autostart.command' instead."

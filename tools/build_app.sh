@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds HangTime.app in ~/Applications: an app with the rope icon that opens the
+# Builds HangTime.app in ~/Applications: an app with the HangTime icon that opens the
 # dashboard in its own window. Run by Install Autostart.command and Update.command.
 #
 # How it works, with no Xcode: the app holds a copy of the Python interpreter from the
