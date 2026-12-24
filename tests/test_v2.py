@@ -172,7 +172,37 @@ class WebV2(unittest.TestCase):
         h = self.call("/api/habits", cookie=c)[1][0]
         self.assertEqual((h["min_minutes"], h["direction"]), (20, "less"))
         self.assertIn("tip", h)
+        self.assertIsNone(self.call("/api/survey", cookie=c)[1]["answers"])
+        r = self.call("/api/survey", {"uses": ["coding"], "pulls": ["youtube"], "hopes": ["habits"]}, c)[1]
+        self.assertIn("youtube.com", r["summary"]["distraction"])
+        self.assertEqual(self.call("/api/survey", cookie=c)[1]["answers"]["uses"], ["coding"])
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AutoLabel(Reset):
+    def test_answers_sort_seen_apps_and_hand_labels_win(self):
+        from cliffhanger import autolabel
+        con = fresh_db()
+        t = time.time() - 600
+        for i, (app, site) in enumerate([("Safari", "m.youtube.com"), ("Visual Studio Code", None), ("Safari", "canvas.ncssm.edu"),
+                                         ("Roblox", None)]):
+            con.execute("INSERT INTO samples (ts, app, site, user_id) VALUES (?,?,?,1)", (t + i * 5, app, site))
+        con.commit()
+        store.set_label(con, 1, "app", "Visual Studio Code", "distraction")         # set by hand first
+        autolabel.save_answers(con, 1, {"uses": ["school", "coding"], "pulls": ["youtube"], "hopes": ["bogus"]})
+        lab = store.labels(con, 1)
+        self.assertEqual(lab[("site", "m.youtube.com")], "distraction")
+        self.assertEqual(lab[("site", "canvas.ncssm.edu")], "work")
+        self.assertEqual(lab[("app", "Visual Studio Code")], "distraction")        # his choice wins
+        self.assertNotIn(("app", "Roblox"), lab)                                   # games not picked: left alone
+        self.assertEqual(autolabel.get_answers(con, 1)["hopes"], [])               # unknown answers dropped
+        autolabel.save_answers(con, 1, {"uses": [], "pulls": [], "hopes": []})      # answering again re-sorts
+        self.assertNotIn(("site", "m.youtube.com"), store.labels(con, 1))
+        self.assertIn(("app", "Visual Studio Code"), store.labels(con, 1))
+
+    def test_tips_follow_what_he_wants_to_see(self):
+        items = [{"id": "labels"}, {"id": "habit"}, {"id": "cliff-try"}]
+        self.assertEqual([i["id"] for i in analysis.order_by_hopes(items, ["habits"])], ["habit", "labels", "cliff-try"])

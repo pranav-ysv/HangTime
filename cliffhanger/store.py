@@ -139,6 +139,7 @@ def _migrate(con):
     _add_column(con, "checkins", "habit_id", "INTEGER")
     _add_column(con, "cliffhangers", "done_ts", "REAL")          # he marked the next step done
     _add_column(con, "habits", "direction", "TEXT DEFAULT 'more'")   # 'more' = at least, 'less' = at most
+    _add_column(con, "labels", "source", "TEXT DEFAULT 'you'")          # 'you' = set by hand, 'auto' = guessed
     con.execute("CREATE INDEX IF NOT EXISTS samples_user_ts ON samples(user_id, ts)")
     con.commit()
 
@@ -310,12 +311,18 @@ def archive_habit(con, uid, habit_id):
 
 # ---- work / distraction labels --------------------------------------------------
 
-def set_label(con, uid, kind, value, label):
+def set_label(con, uid, kind, value, label, source="you"):
     if label not in ("work", "distraction", "neutral"):
         raise ValueError("label must be work, distraction or neutral")
-    con.execute("INSERT INTO labels (user_id, kind, value, label) VALUES (?,?,?,?) "
-                "ON CONFLICT(user_id, kind, value) DO UPDATE SET label = excluded.label", (uid, kind, value, label))
+    con.execute("INSERT INTO labels (user_id, kind, value, label, source) VALUES (?,?,?,?,?) "
+                "ON CONFLICT(user_id, kind, value) DO UPDATE SET label = excluded.label, source = excluded.source",
+                (uid, kind, value, label, source))
     con.commit()
+
+
+def label_sources(con, uid):
+    return {(r["kind"], r["value"]): r["source"] for r in con.execute(
+        "SELECT kind, value, source FROM labels WHERE user_id = ?", (uid,))}
 
 
 def labels(con, uid):

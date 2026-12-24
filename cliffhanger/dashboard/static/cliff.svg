@@ -8,9 +8,9 @@
     <rect x="78" y="-4" width="11" height="258" rx="5" fill="#cfa66d"/>
     <path d="M78 8 L89 18 M78 30 L89 40 M78 52 L89 62 M78 74 L89 84 M78 96 L89 106 M78 118 L89 128 M78 140 L89 150 M78 162 L89 172 M78 184 L89 194 M78 206 L89 216 M78 228 L89 238" stroke="#8a6438" stroke-width="1.6"/>
     <!-- backpack (behind) -->
-    <rect x="30" y="126" width="24" height="36" rx="8" fill="#5e9b7a"/>
+    <rect x="30" y="126" width="24" height="36" rx="8" fill="#ec906a"/>
     <path d="M32 136 H52" fill="none"/>
-    <rect x="35" y="143" width="11" height="9" rx="3" fill="#7fb796"/>
+    <rect x="35" y="143" width="11" height="9" rx="3" fill="#f6c0a6"/>
     <!-- dangling leg -->
     <path d="M55 176 C52 188 48 198 47 205" fill="none" stroke="#3b2416" stroke-width="11"/>
     <path d="M55 176 C52 188 48 198 47 205" fill="none" stroke="#a8673f" stroke-width="7"/>
@@ -19,7 +19,7 @@
     <ellipse cx="62" cy="150" rx="20" ry="25" fill="#a8673f"/>
     <ellipse cx="64" cy="152" rx="11.5" ry="15" fill="#f1cfa6"/>
     <!-- shorts -->
-    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#2f6fe4"/>
+    <path d="M42.5 158 Q62 165 81.5 158 Q81 168 74 173 Q62 180 50 173 Q43 168 42.5 158 Z" fill="#57b6d7"/>
     <!-- leg wrapped round the rope -->
     <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#3b2416" stroke-width="11"/>
     <path d="M73 172 C80 180 84 186 86 193" fill="none" stroke="#a8673f" stroke-width="7"/>

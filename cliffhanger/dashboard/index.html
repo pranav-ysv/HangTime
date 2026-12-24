@@ -6,15 +6,6 @@
 <title>HangTime</title>
 <link rel="icon" href="/static/logo-small.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
-<script>
-  // Apply the saved theme before anything draws, so the page never flashes the wrong colours.
-  (function () {
-    var pref = "system";
-    try { pref = localStorage.getItem("ch-theme") || "system"; } catch (e) {}
-    var dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-  })();
-</script>
 </head>
 <body>
 
@@ -22,7 +13,7 @@
 <div class="auth hidden" id="auth">
   <form class="auth-card" id="auth-form" novalidate>
     <img class="logo" src="/static/logo.svg" alt="">
-    <h1 id="auth-title" class="bubble-text">Sign in</h1>
+    <h1 id="auth-title">Sign in</h1>
     <p class="sub" id="auth-sub">Welcome back.</p>
     <label class="field signup-only"><span>Name</span><input id="f-name" autocomplete="name"></label>
     <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="email"></label>
@@ -35,101 +26,92 @@
   </form>
 </div>
 
+<!-- ================= SETUP: Cliff asks a few questions ================= -->
+<div class="survey hidden" id="survey">
+  <div class="survey-cliff">
+    <div class="swing"><div class="rope"></div><div class="cliff-art" aria-hidden="true"></div></div>
+  </div>
+  <div class="survey-card" role="dialog" aria-label="Setup questions">
+    <div class="who">Cliff</div>
+    <div class="survey-body" id="sv-body"></div>
+    <div class="error" id="sv-error"></div>
+    <div class="survey-foot">
+      <div class="dots" id="sv-dots"></div>
+      <button class="btn ghost" id="sv-back">Back</button>
+      <button class="btn" id="sv-next">Next</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= APP ================= -->
 <div class="app hidden" id="app">
-  <aside class="side">
-    <a class="brand" href="#home" data-view="home" title="What HangTime is"><img src="/static/logo-small.svg" alt=""><span class="bubble-text">HangTime</span></a>
-    <nav class="nav" id="nav">
-      <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span><b>Overview</b><small>How your breaks went</small></span></a>
-      <a href="#breaks" data-view="breaks"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span><b>Breaks</b><small>Every break, timed</small></span></a>
-      <a href="#habits" data-view="habits"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span><b>Habits</b><small>Build one, or cut one back</small></span></a>
-      <a href="#labels" data-view="labels"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="8" cy="9" r="1.5"/></svg><span><b>Label apps</b><small>Work or distraction?</small></span><em class="badge hidden" id="label-badge"></em></a>
+  <header class="topbar">
+    <a class="brand" href="#home" data-view="home" title="What HangTime is"><img src="/static/logo-small.svg" alt=""><b>HangTime</b></a>
+    <nav class="tabs" id="tabs">
+      <span class="tab-ind" id="tab-ind"></span>
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#breaks" data-view="breaks">Breaks</a>
+      <a href="#habits" data-view="habits">Habits</a>
     </nav>
-
-    <!-- Cliff hangs from a rope tied to a branch -->
-    <div class="mascot" id="cliff-mascot">
-      <svg class="branch" viewBox="0 0 196 46" aria-hidden="true">
-        <path class="limb" d="M-6 21 C30 14 62 24 98 19 C128 15 160 20 202 13"/>
-        <path class="limb-hi" d="M-4 18 C30 12 62 21 98 16 C128 12 160 17 200 10"/>
-        <path class="bark" d="M24 18 l6 3 M58 21 l5 -2 M140 17 l6 2 M172 15 l5 2"/>
-        <path class="twig" d="M150 17 C156 8 162 5 170 3"/>
-        <path class="leaf l1" d="M170 3 C178 -2 188 2 190 8 C182 10 174 8 170 3 Z"/>
-        <path class="leaf l2" d="M158 9 C160 1 168 -2 172 -1 C170 6 164 10 158 9 Z"/>
-        <path class="leaf l3" d="M36 16 C30 8 20 7 14 11 C20 17 30 19 36 16 Z"/>
-        <path class="leaf l4" d="M46 20 C46 30 40 36 33 37 C32 30 38 23 46 20 Z"/>
-        <g class="knot"><rect x="101.5" y="9" width="15" height="7" rx="3.5"/><rect x="101" y="15" width="16" height="7" rx="3.5"/><rect x="101.5" y="21" width="15" height="7" rx="3.5"/></g>
-      </svg>
-      <div class="swing">
-        <div class="rope"></div>
-        <div class="cliff-art" role="button" tabindex="0" aria-label="Cliff the monkey. Click to hear what he has for you."></div>
-      </div>
-      <div class="cliff-bubble" id="cliff-bubble" role="status" aria-live="polite">
-        <div class="cliff-head"><span class="bubble-text cliff-name">Cliff</span><span class="cliff-tag"></span><span class="cliff-count"></span>
-          <button class="cliff-close" aria-label="Close">&times;</button></div>
-        <div class="cliff-text"></div>
-        <div class="cliff-actions"></div>
-        <div class="cliff-foot"><button class="cliff-prev" aria-label="Previous">&larr;</button><button class="cliff-next">Next &rarr;</button></div>
-      </div>
+    <div class="top-right">
+      <a class="iconbtn glass" href="#settings" data-view="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+      <div class="me"><div class="avatar" id="me-initial"></div><div><div id="me-name"></div><div class="status" id="me-status"></div></div></div>
     </div>
+  </header>
 
-    <nav class="nav">
-      <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span><b>Settings</b></span></a>
-    </nav>
-    <div class="me"><div class="avatar" id="me-initial"></div><div class="who"><div id="me-name"></div><div id="me-status"></div></div></div>
-  </aside>
+  <!-- Cliff hangs from the HangTime logo -->
+  <div class="mascot" id="cliff-mascot">
+    <div class="swing">
+      <div class="rope"></div>
+      <div class="cliff-art" role="button" tabindex="0" aria-label="Cliff the monkey. Click to hear what he has for you."></div>
+    </div>
+    <div class="cliff-bubble" id="cliff-bubble" role="status" aria-live="polite">
+      <div class="cliff-head"><span class="cliff-name">Cliff</span><span class="cliff-tag"></span><span class="cliff-count"></span>
+        <button class="cliff-close" aria-label="Close">&times;</button></div>
+      <div class="cliff-text"></div>
+      <div class="cliff-actions"></div>
+      <div class="cliff-foot"><button class="cliff-prev" aria-label="Previous">&larr;</button><button class="cliff-next">Next &rarr;</button></div>
+    </div>
+  </div>
 
   <main>
     <div class="top">
-      <div>
-        <h1 id="title" class="bubble-text">Overview</h1>
-        <p class="lede" id="lede"></p>
-      </div>
-      <div class="right">
-        <div class="seg" id="range" title="How far back to look">
-          <button data-days="1" class="on">Today</button><button data-days="7">7 days</button><button data-days="30">30 days</button>
-        </div>
-        <button class="btn" id="cliff-btn"></button>
-      </div>
+      <div><h1 id="title">Overview</h1><div class="date" id="date"></div></div>
+      <button class="btn big" id="cliff-btn">Leave a cliffhanger</button>
     </div>
 
     <!-- the next step he left, shown until he marks it done -->
-    <div class="leftoff hidden" id="leftoff">
+    <div class="leftoff glass hidden" id="leftoff">
       <div class="leftoff-pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14l-5-5 5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg></div>
       <div class="leftoff-body"><small>Where you left off</small><b id="leftoff-note"></b><span id="leftoff-where"></span></div>
       <button class="btn small" id="leftoff-done">Done</button>
       <button class="btn ghost small" id="leftoff-hide">Hide</button>
     </div>
 
+    <!-- the Today / 7 days / 30 days rail; moved into whichever page shows it -->
+    <div class="rail" id="rail" role="radiogroup" aria-label="How far back to look">
+      <span class="rail-ind" id="rail-ind"></span>
+      <button data-days="1" class="on" role="radio">Today</button><button data-days="7" role="radio">7 days</button><button data-days="30" role="radio">30 days</button>
+    </div>
+
     <!-- HOME -->
     <div class="view" id="v-home">
-      <div class="panel home-hero">
-        <section>
-          <h2 class="bubble-text hero-title">Get back into work faster after a break.</h2>
-          <p>HangTime times how long it takes you to refocus after each break. Before you step away, leave a
-            <b>cliffhanger</b>: one line saying what you'll do next. When you're back, it shows you that line, and over time it
-            shows whether those notes are making you faster.</p>
-          <div class="row-btns"><button class="btn" data-act="cliff">Leave a cliffhanger</button>
-            <button class="btn ghost" data-act="tour">Take the tour</button></div>
-        </section>
-      </div>
-
-      <div class="panel"><section>
-        <h2>How it works</h2>
-        <ol class="flow flow3">
-          <li><i>1</i><b>Leave a cliffhanger</b><span>About to step away? Write your next step here, or from the HangTime icon in the menu bar.</span></li>
-          <li><i>2</i><b>Take your break</b><span>No typing or clicking for 2 minutes counts as a break. Nothing to start or stop.</span></li>
-          <li><i>3</i><b>Come back</b><span>Your note pops up, and HangTime times how long until you've settled on one task.</span></li>
+      <div class="card home-hero"><section>
+        <h2 class="hero-title">Get back into work faster after a break.</h2>
+        <p>HangTime times how long it takes you to refocus after each break. Before you step away, leave a
+          <b>cliffhanger</b>: one line saying what you'll do next. When you're back, it shows you that line, and over time it
+          shows whether those notes make you faster.</p>
+      </section></div>
+      <div class="card"><section>
+        <ol class="flow">
+          <li><i>1</i><b>Leave a cliffhanger</b><span>Write your next step here, or from the HangTime icon in the menu bar.</span></li>
+          <li><i>2</i><b>Take your break</b><span>No typing or clicking for 2 minutes counts as a break.</span></li>
+          <li><i>3</i><b>Come back</b><span>Your note is waiting, and HangTime times how long until you've settled on one task.</span></li>
         </ol>
       </section></div>
-
-      <div class="panel"><section>
-        <div class="head"><h2>So far</h2><span class="sub" id="home-since"></span></div>
-        <div class="bigs bigs4" id="home-stats"></div>
-      </section></div>
-
-      <div class="panel"><section>
-        <h2>Privacy</h2>
-        <p class="explain" style="margin:0">Everything stays on this Mac. HangTime keeps the app in front, its window title, and a website's address
+      <div class="card"><section><div class="bigs" id="home-stats"></div></section></div>
+      <div class="card"><section>
+        <p class="privacy">Everything stays on this Mac. HangTime keeps the app in front, its window title, and a website's address
           (like <code>youtube.com</code>), never the page itself. It never records keystrokes or screenshots, skips titles in
           password managers and private browsing, and records nothing while paused.</p>
       </section></div>
@@ -137,79 +119,73 @@
 
     <!-- OVERVIEW -->
     <div class="view" id="v-overview">
-      <div class="panel">
-        <section>
-          <div class="head"><h2>Time to refocus after each break</h2></div>
-          <p class="explain" id="chart-explain"></p>
-          <div class="compare" id="refocus-hero"></div>
-          <div class="chart" id="chart"></div>
-          <div class="chips" id="chart-key"></div>
-        </section>
-        <section><div class="bigs bigs3" id="bigs"></div></section>
+      <div class="chart-pill glass" id="chart-pill">
+        <div class="chart" id="chart"></div>
+        <div class="rail-slot" data-slot="overview"></div>
+        <div class="legend" id="legend"></div>
       </div>
-      <div class="panel"><section>
-        <div class="head"><h2>Try this</h2></div>
-        <div class="insights" id="insights"></div>
-      </section></div>
+      <div class="card"><section><div class="bigs" id="bigs"></div></section></div>
+      <div class="insights" id="insights"></div>
     </div>
 
     <!-- BREAKS -->
     <div class="view" id="v-breaks">
-      <div class="panel"><section><div id="breaks-table"></div></section></div>
+      <div class="with-rail">
+        <div class="card"><section><div id="breaks-table"></div></section></div>
+        <div class="rail-slot" data-slot="breaks"></div>
+      </div>
     </div>
 
     <!-- HABITS -->
     <div class="view" id="v-habits">
-      <div class="panel" id="habit-list"></div>
-      <div class="panel hidden" id="checkin-panel"><section>
+      <div id="habit-list"></div>
+      <div class="card hidden" id="checkin-panel"><section>
         <details class="checkin-box"><summary><b>Weekly check-in</b><span id="checkin-sum"></span></summary>
-          <p class="explain" style="margin-top:12px">How automatic does each habit feel? Four questions from a research scale (the SRBAI). Around 5 out of 7 means the habit runs on its own.</p>
+          <p class="sub" style="margin:12px 0 4px;line-height:1.5">How automatic does each habit feel? Four questions from a research scale (the SRBAI). Around 5 out of 7 means the habit runs on its own.</p>
           <div id="checkins"></div></details>
       </section></div>
-      <div class="panel" id="habit-ideas"><section>
-        <h2>Ideas to start with</h2>
-        <div class="templates" id="habit-templates"></div>
-      </section></div>
-    </div>
-
-    <!-- LABELS -->
-    <div class="view" id="v-labels">
-      <div class="panel"><section>
-        <div class="head"><h2 id="labels-head">Your apps and sites</h2><span class="sub">Last 14 days</span></div>
-        <div id="labels-table"></div>
-      </section></div>
+      <div id="habit-ideas"><div class="group">Ideas to start with</div><div class="templates" id="habit-templates"></div></div>
     </div>
 
     <!-- SETTINGS -->
     <div class="view" id="v-settings">
-      <div class="panel">
-        <div class="group">Appearance</div>
-        <div class="setting"><div><h3>Theme</h3></div>
-          <div class="seg" id="theme-seg"><button data-theme="system">System</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div></div>
-        <div class="setting"><div><h3>Cliff</h3><p>The monkey who holds your cliffhanger and explains each page.</p></div>
-          <div class="seg" id="cliff-seg"><button data-cliff="on">Show</button><button data-cliff="off">Hide</button></div></div>
+      <div class="group">Work or distraction</div>
+      <div class="card">
+        <div class="setting"><div><h3>Sorted from your setup answers</h3><p>Change any app below; your choice always wins.</p></div>
+          <button class="btn ghost" data-act="survey">Answer again</button></div>
+        <div class="lrows" id="labels-table"></div>
+      </div>
 
-        <div class="group">Recording</div>
+      <div class="group">Recording</div>
+      <div class="card">
         <div class="setting"><div><h3>Status</h3><p id="tracking-text"></p></div>
           <button class="btn ghost" id="track-me">Record me</button></div>
         <div class="setting"><div><h3>Pause</h3><p>Nothing is recorded while paused.</p></div>
           <div class="seg" id="pause-seg"><button data-pause="3600">1 hour</button><button data-pause="tomorrow">Until tomorrow</button><button data-pause="0">Resume</button></div></div>
         <div class="setting"><div><h3>Show my cliffhanger when I'm back</h3><p>A notification and a note in the menu bar.</p></div>
           <div class="seg" data-bool="SHOW_ON_RETURN"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+        <div class="setting"><div><h3>Cliff</h3><p>The monkey who holds your cliffhanger and explains each page.</p></div>
+          <div class="seg" id="cliff-seg"><button data-cliff="on">Show</button><button data-cliff="off">Hide</button></div></div>
+      </div>
 
-        <div class="group">Breaks</div>
+      <div class="group">Breaks</div>
+      <div class="card">
         <div class="setting"><div><h3>A break starts after</h3><p>No typing or clicking for this long.</p></div>
           <select class="pick" data-setting="AWAY_AFTER_IDLE_S"><option value="60">1 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></div>
         <div class="setting"><div><h3>Refocused means</h3><p>Staying on one task this long after a break.</p></div>
           <select class="pick" data-setting="SETTLE_S"><option value="60">1 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></div>
+      </div>
 
-        <div class="group">Privacy</div>
+      <div class="group">Privacy</div>
+      <div class="card">
         <div class="setting stack"><div><h3>Never record these websites</h3><p>Type a site like <code>example.com</code> and press Return.</p></div>
           <div class="taglist" data-list="SITE_BLOCKLIST"><input placeholder="Add a website"></div></div>
         <div class="setting stack"><div><h3>Never record window titles in these apps</h3><p>The grey ones are always on.</p></div>
           <div class="taglist" data-list="TITLE_BLOCKLIST_APPS"><input placeholder="Add an app name"></div></div>
+      </div>
 
-        <div class="group">Data and account</div>
+      <div class="group">Data and account</div>
+      <div class="card">
         <div class="setting"><div><h3>Export</h3><p>Everything recorded for your account, as a JSON file. Kept in <code id="data-dir"></code></p></div>
           <a class="btn ghost" href="/api/export" download>Export</a></div>
         <div class="setting"><div><h3>Delete data</h3><p>Clears what's been recorded. Your account stays.</p></div>
@@ -217,29 +193,13 @@
         <div class="setting"><div><h3>Delete account</h3><p>Can't be undone.</p></div>
           <button class="btn danger" data-delete="account">Delete account</button></div>
         <div class="setting"><div><h3 id="acct-name"></h3><p id="acct-email"></p></div>
-          <div class="row-btns" style="margin:0"><button class="btn ghost" data-act="tour">Replay tour</button><button class="btn ghost" id="signout">Sign out</button></div></div>
+          <button class="btn ghost" id="signout">Sign out</button></div>
       </div>
     </div>
   </main>
 </div>
 
 <div id="tip" role="tooltip"></div>
-
-<!-- ================= WELCOME TOUR ================= -->
-<dialog id="tour" aria-label="Welcome to HangTime">
-  <div class="tour-art" id="tour-art"></div>
-  <div class="tour-body">
-    <div class="tour-step" id="tour-step"></div>
-    <h2 class="bubble-text" id="tour-title"></h2>
-    <div class="tour-text" id="tour-text"></div>
-    <div class="tour-foot">
-      <div class="dots" id="tour-dots"></div>
-      <button class="btn ghost" id="tour-skip">Skip</button>
-      <button class="btn ghost" id="tour-back">Back</button>
-      <button class="btn" id="tour-next">Next</button>
-    </div>
-  </div>
-</dialog>
 
 <dialog id="cliff">
   <h3>Leave a cliffhanger</h3>

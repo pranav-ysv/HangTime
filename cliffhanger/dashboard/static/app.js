@@ -1,4 +1,5 @@
-/* HangTime dashboard: sign-in, welcome tour, Home, Overview, Breaks, Habits, Label apps, Settings. Plain JavaScript, no libraries, so it works offline and Pranav can read every line. */
+/* HangTime dashboard: sign-in, Cliff's setup questions, Home, Overview, Breaks, Habits, Settings.
+   Plain JavaScript, no libraries, so it works offline and Pranav can read every line. */
 "use strict";
 
 const $ = s => document.querySelector(s);
@@ -7,12 +8,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const clock = t => new Date(t * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
 const day = t => new Date(t * 1000).toLocaleDateString([], {month: "short", day: "numeric"});
 const hm = m => { const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); return d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
-const pct = f => f == null ? "–" : (f > 0 && f < 0.005 ? "<1%" : Math.round(f * 100) + "%");
+const num = n => n == null ? "–" : Number(n).toLocaleString();          // 1,234 with commas
 function dur(s) {
   if (s == null) return "–";
   if (s < 60) return Math.round(s) + " s";
   if (s < 3600) return (s / 60).toFixed(s < 600 ? 1 : 0) + " min";
-  return (s / 3600).toFixed(1) + " h";
+  return (s / 3600).toLocaleString(undefined, {maximumFractionDigits: 1}) + " h";
 }
 function ago(t) {
   const s = Date.now() / 1000 - t;
@@ -20,7 +21,6 @@ function ago(t) {
   if (s < 3600) return Math.round(s / 60) + " min ago";
   return dur(s) + " ago";
 }
-const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)"];   // fixed order, never cycled
 const NS = "http://www.w3.org/2000/svg";
 function el(tag, attrs = {}) {
   const e = document.createElementNS(NS, tag);
@@ -54,6 +54,14 @@ function hover(node, html) {
   function move(e) { tip.style.left = (e.clientX + 14) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
 }
 
+/* ---------- Sliding glass indicator (top tabs and the time rail) ---------- */
+function slide(ind, target, vertical) {
+  if (!target) { ind.classList.add("none"); return; }
+  ind.classList.remove("none");
+  if (vertical) { ind.style.top = target.offsetTop + "px"; ind.style.height = target.offsetHeight + "px"; }
+  else { ind.style.left = target.offsetLeft + "px"; ind.style.width = target.offsetWidth + "px"; }
+}
+
 /* ================= SIGN IN ================= */
 let mode = "signin";
 function setMode(m) {
@@ -72,7 +80,7 @@ function setMode(m) {
 }
 function shake(node) { node.classList.remove("shake"); void node.offsetWidth; node.classList.add("shake"); }
 async function showAuth() {
-  $("#app").classList.add("hidden");
+  $("#app").classList.add("hidden"); $("#survey").classList.add("hidden");
   $("#auth").classList.remove("hidden");
   const s = await fetch("/api/setup").then(r => r.json()).catch(() => ({has_users: true}));
   setMode(s.has_users ? "signin" : "signup");
@@ -100,37 +108,33 @@ $("#auth-form").onsubmit = async e => {
 ["#f-name", "#f-email", "#f-password", "#f-age"].forEach(s => $(s).addEventListener("input", () => $("#auth-error").textContent = ""));
 
 /* ================= APP SHELL ================= */
-let ME = null, PREFS = {}, DAYS = 1, VIEW = "overview", OVERVIEW = null, LEFTOFF = null;
+let ME = null, DAYS = 1, VIEW = "overview", OVERVIEW = null, LEFTOFF = null;
 
-// Title, one-line explanation, and Cliff's longer explanation for every page.
+// Title for every page, and what Cliff says about it.
 const PAGES = {
-  home:     {title: "HangTime", lede: "What HangTime does, and what it has measured so far.",
-             help: "Click the HangTime name in the top left any time to come back here."},
-  overview: {title: "Overview", lede: "How long it takes you to get back into work after a break.",
-             help: "Each bar is one break: how long you needed to settle back into one task. Shorter is better. Compare green (with a cliffhanger) and blue (without)."},
-  breaks:   {title: "Breaks", lede: "Every time you stepped away for 2 minutes or more.",
-             help: "One row per break. Refocus is the time from coming back until you stayed on one task for 3 minutes."},
-  habits:   {title: "Habits", lede: "Something to do more of, or less of. HangTime checks it off by itself.",
-             help: "Each square is one day. Under each habit is one suggestion for changing it."},
-  labels:   {title: "Label apps", lede: "Tell HangTime which apps and sites are work and which pull you away.",
-             help: "Labels let HangTime spot distractions after breaks and suggest limits. The top few cover most of your time."},
-  settings: {title: "Settings", lede: "Changes save as soon as you make them.",
-             help: "Pause recording here, or change what counts as a break."},
+  home:     {title: "HangTime", help: "Click the HangTime logo any time to come back here."},
+  overview: {title: "Overview", help: "Each bar is one break: the taller it is, the longer you took to settle back into one task. Orange bars had a cliffhanger, blue ones didn't."},
+  breaks:   {title: "Breaks", help: "One row per break. Refocus is the time from coming back until you stayed on one task for 3 minutes."},
+  habits:   {title: "Habits", help: "Each square is one day; filled means you met the goal. Under each habit is one suggestion for changing it."},
+  settings: {title: "Settings", help: "Your apps were sorted into work and distraction from your setup answers. Change any of them here."},
 };
-
 window.chPages = PAGES;
 
 async function start() {
   try { ME = await api("/api/me"); } catch (e) { return; }
-  try { PREFS = await api("/api/prefs"); } catch (e) { PREFS = {}; }
   $("#auth").classList.add("hidden");
-  $("#app").classList.remove("hidden");
   $("#me-initial").textContent = (ME.name || "?").trim()[0].toUpperCase();
   $("#me-name").textContent = ME.name;
   if (!$("#cliff-mascot .cliff-art svg")) await Cliff.mount().catch(() => {});
-  window.chTouring = !PREFS.onboarded;          // Cliff stays quiet while the tour is open
+  const sv = await api("/api/survey").catch(() => ({answers: null}));
+  if (!sv.answers) { Survey.open(); return; }     // first time: Cliff's setup questions
+  enterApp();
+}
+function enterApp() {
+  $("#survey").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  window.chTouring = false;
   show((location.hash || "#overview").slice(1));
-  if (!PREFS.onboarded) Tour.open();
 }
 
 let animTimer = null;
@@ -143,16 +147,16 @@ const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 function countUp(root) {
   // Big numbers count up from zero when a page opens.
   if (reduceMotion() || !document.body.classList.contains("anim")) return;
-  root.querySelectorAll(".big b, .habit .stats b, .compare b").forEach(el => {
-    const node = el.firstChild;
+  root.querySelectorAll(".big b, .habit .stats b").forEach(node0 => {
+    const node = node0.firstChild;
     if (!node || node.nodeType !== 3) return;
-    const m = node.textContent.match(/^(\d+(?:\.\d+)?)(.*)$/);
+    const m = node.textContent.match(/^(\d[\d,]*(?:\.\d+)?)(.*)$/);
     if (!m) return;
-    const target = parseFloat(m[1]), places = (m[1].split(".")[1] || "").length, rest = m[2];
+    const raw = m[1].replace(/,/g, ""), target = parseFloat(raw), places = (raw.split(".")[1] || "").length, rest = m[2];
     const t0 = performance.now(), ms = 700;
     (function tick(now) {
       const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      node.textContent = (target * e).toFixed(places) + rest;
+      node.textContent = (target * e).toLocaleString(undefined, {minimumFractionDigits: places, maximumFractionDigits: places}) + rest;
       if (k < 1) requestAnimationFrame(tick);
     })(t0);
   });
@@ -163,11 +167,15 @@ function show(view) {
   if (!PAGES[view]) view = "overview";
   animateEntrance();
   VIEW = view;
-  $$(".nav a, .brand").forEach(a => a.classList.toggle("on", a.dataset.view === view));
+  $$("[data-view]").forEach(a => a.classList.toggle("on", a.dataset.view === view));
+  slide($("#tab-ind"), $(`#tabs a[data-view="${view}"]`));
   $$(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
   $("#title").textContent = PAGES[view].title;
-  $("#lede").textContent = PAGES[view].lede;
-  $("#range").classList.toggle("hidden", !["overview", "breaks"].includes(view));
+  $("#date").textContent = view === "overview"
+    ? new Date().toLocaleDateString([], {weekday: "long", month: "long", day: "numeric"}) : "";
+  const slot = $(`.rail-slot[data-slot="${view}"]`);
+  if (slot) { slot.appendChild($("#rail")); requestAnimationFrame(() => slide($("#rail-ind"), $("#rail button.on"), true)); }
+  $("#rail").classList.toggle("hidden", !slot);
   const btn = $("#cliff-btn");
   if (view === "habits") { btn.textContent = "New habit"; btn.onclick = () => openHabit(); }
   else { btn.textContent = "Leave a cliffhanger"; btn.onclick = openCliff; }
@@ -175,17 +183,19 @@ function show(view) {
   refresh();
   Cliff.say(view, ME && ME.name);
 }
-$$(".nav a, .brand").forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.view); });
-$$("#range button").forEach(b => b.onclick = () => {
-  $$("#range button").forEach(x => x.classList.toggle("on", x === b));
+$$("[data-view]").forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.view); });
+$$("#rail button").forEach(b => b.onclick = () => {
+  $$("#rail button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+  slide($("#rail-ind"), b, true);
   DAYS = +b.dataset.days; animateEntrance(); refresh();
 });
+window.addEventListener("resize", () => { slide($("#tab-ind"), $("#tabs a.on")); if (VIEW === "overview" && OVERVIEW) drawChart(OVERVIEW); });
 
 // Buttons anywhere can carry data-act: one place that knows what each action does.
 function act(a, extra = {}) {
   if (a === "cliff") openCliff();
-  else if (a === "tour") Tour.open();
-  else if (a === "labels") go("labels");
+  else if (a === "survey" || a === "tour") Survey.open();
+  else if (a === "labels") { go("settings"); setTimeout(() => $("#labels-table").scrollIntoView({behavior: "smooth", block: "center"}), 300); }
   else if (a === "habit") openHabit();
   else if (a === "habit-less") openHabit(null, {direction: "less", kind: extra.kind, value: extra.value, name: `Less ${extra.value}`, min: 30});
   else if (a === "cliff-done") finishLeftoff();
@@ -200,7 +210,7 @@ document.addEventListener("click", e => {
 });
 
 async function refresh() {
-  status(); leftoff(); badge();
+  status(); leftoff();
   try {
     if (VIEW === "overview" || VIEW === "breaks") {
       OVERVIEW = await api("/api/overview?days=" + DAYS);
@@ -208,8 +218,7 @@ async function refresh() {
       else drawBreaks(OVERVIEW);
     } else if (VIEW === "home") drawHome(await api("/api/home"));
     else if (VIEW === "habits") { const hs = await api("/api/habits"); drawHabits(hs); drawCheckins(hs.length ? (await api("/api/recap")).checkins_due : []); }
-    else if (VIEW === "labels") drawLabels(await api("/api/labels"));
-    else if (VIEW === "settings") drawSettings(await api("/api/settings"));
+    else if (VIEW === "settings") { drawSettings(await api("/api/settings")); drawLabels(await api("/api/labels")); }
     countUp($("#v-" + VIEW));
   } catch (e) { if (e.message !== "signed out") console.error(e); }
 }
@@ -223,18 +232,8 @@ async function status() {
     const paused = SETTINGS.PAUSED_UNTIL > Date.now() / 1000;
     ME.tracking = st.tracking;
     $("#me-status").innerHTML = !st.tracking ? "Not recording you"
-      : paused ? `<span class="dot" style="background:var(--s5)"></span>Paused until ${clock(SETTINGS.PAUSED_UNTIL)}`
-      : `<span class="dot" style="background:${live ? "var(--s1)" : "var(--none)"}"></span>${live ? "Recording" : "Not recording"}`;
-  } catch (e) {}
-}
-
-async function badge() {
-  try {
-    const list = await api("/api/labels");
-    const n = list.filter(x => !x.label).length;
-    const b = $("#label-badge");
-    b.textContent = n; b.classList.toggle("hidden", !n);
-    b.title = `${n} apps and sites not labelled yet`;
+      : paused ? `<span class="dot" style="background:var(--accent)"></span>Paused until ${clock(SETTINGS.PAUSED_UNTIL)}`
+      : `<span class="dot" style="background:${live ? "var(--blue)" : "var(--none)"}"></span>${live ? "Recording" : "Not recording"}`;
   } catch (e) {}
 }
 
@@ -258,10 +257,9 @@ async function finishLeftoff() {
 $("#leftoff-done").onclick = finishLeftoff;
 $("#leftoff-hide").onclick = () => { if (LEFTOFF) sessionStorage.setItem("ch-hide-" + LEFTOFF.id, "1"); $("#leftoff").classList.add("hidden"); };
 
-/* ================= INSIGHTS ================= */
+/* ================= TRY THIS ================= */
 function drawInsights(box, list, max) {
-  box.innerHTML = list.slice(0, max).map(i => `<div class="insight ${i.tone}">
-      <div class="i-mark" aria-hidden="true">${i.tone === "good" ? "&#10003;" : "&rarr;"}</div>
+  box.innerHTML = list.slice(0, max).map(i => `<div class="insight glass">
       <h3>${esc(i.title)}</h3><p>${esc(i.body)}</p>
       ${i.action ? `<button class="btn small${i.tone === "good" ? " ghost" : ""}" data-act="${esc(i.action.do)}"
         data-kind="${esc(i.action.kind || "")}" data-value="${esc(i.action.value || "")}">${esc(i.action.label)}</button>` : ""}
@@ -269,37 +267,35 @@ function drawInsights(box, list, max) {
 }
 
 /* ================= HOME ================= */
+const big = (v, l) => `<div class="big"><b>${v}</b><span>${l}</span></div>`;
 function drawHome(h) {
-  $("#home-since").textContent = h.first_ts ? `Since ${day(h.first_ts)}` : "Nothing recorded yet";
-  const stat = (v, l) => `<div class="big"><b>${v}</b><span>${l}</span></div>`;
   $("#home-stats").innerHTML = [
-    stat(h.breaks, "breaks measured"),
-    stat(dur(h.median_settle_s), "typical time to refocus"),
-    stat(h.cliffhangers, "cliffhangers left"),
-    stat(h.habits, h.habits === 1 ? "habit" : "habits"),
+    big(num(h.breaks), "breaks measured"),
+    big(dur(h.median_settle_s), "typical time to refocus"),
+    big(num(h.cliffhangers), "cliffhangers left"),
+    big(num(h.habits), h.habits === 1 ? "habit" : "habits"),
   ].join("");
 }
 
 /* ================= OVERVIEW ================= */
 function drawOverview(d) { drawChart(d); drawBigs(d); }
 
+// The graph is only marks: bars (or dots per day), a dashed line for your typical time, and a legend.
+// Exact numbers live in the hover tooltips.
 function drawChart(d) {
   const box = $("#chart"); box.innerHTML = "";
-  const W = box.clientWidth || 900, H = 260, L = 44, R = 96, T = 14, B = 28;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Minutes to refocus after each break"});
+  const W = box.clientWidth || 800, H = 240, T = 10, B = 4;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Time to refocus after each break"});
   box.appendChild(svg);
-  const s = d.summary, typical = d.totals.median_settle_s;
-  const cap = 15;                                  // never-settled breaks sit at the top as "15+"
-  let pts, xmin, xmax, xLabel, perBreak = d.days === 1;
+  const typical = d.totals.median_settle_s, cap = 15;
+  const perBreak = d.days === 1;
+  let pts, xmin, xmax;
   if (perBreak) {
     pts = d.breaks.map(b => ({x: b.end, y: b.settle_s == null ? cap : b.settle_s / 60, never: b.settle_s == null, cliff: !!b.cliffhanger, b}));
     const xs = pts.map(p => p.x);
     xmin = Math.min(...xs); xmax = Math.max(...xs);
     if (!isFinite(xmin)) { const now = Date.now() / 1000; xmin = now - 8 * 3600; xmax = now; }
-    const pad = Math.max(1200, (xmax - xmin) * 0.06); xmin -= pad; xmax += pad;
-    xLabel = clock;
-    $("#chart-explain").innerHTML = "Each bar is one break you took today. Its height is how long you needed, after coming back, " +
-      "until you stayed on one task for 3 minutes. <b>Shorter is better.</b>";
+    const pad = Math.max(1200, (xmax - xmin) * 0.05); xmin -= pad; xmax += pad;
   } else {
     const ts = x => new Date(x + "T12:00:00").getTime() / 1000;
     pts = [];
@@ -308,61 +304,42 @@ function drawChart(d) {
       if (p.without_cliffhanger != null) pts.push({x: ts(p.date), y: p.without_cliffhanger / 60, cliff: false, p});
     });
     xmin = ts(d.per_day[0].date) - 43200; xmax = ts(d.per_day[d.per_day.length - 1].date) + 43200;
-    xLabel = day;
-    $("#chart-explain").innerHTML = "Each dot is one day: your typical time to get back into work after a break that day, " +
-      "split by whether you left a cliffhanger. <b>Lower is better.</b>";
   }
   const ymax = Math.max(5, Math.ceil(Math.max(0, ...pts.map(p => p.y)) / 5) * 5);
-  const X = x => L + (W - L - R) * (xmax === xmin ? 0.5 : (x - xmin) / (xmax - xmin));
+  const X = x => 8 + (W - 16) * (xmax === xmin ? 0.5 : (x - xmin) / (xmax - xmin));
   const Y = y => T + (H - T - B) * (1 - y / ymax);
-  const g = el("g", {class: "axis"}); svg.appendChild(g);
-  for (let i = 0; i <= 3; i++) {
-    const v = ymax * i / 3, y = Y(v);
-    g.appendChild(el("line", {x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--grid)"}));
-    const t = el("text", {x: L - 8, y: y + 4, "text-anchor": "end"}); t.textContent = v === 0 ? "0" : Math.round(v) + " min"; g.appendChild(t);
-  }
-  const ticks = perBreak ? 5 : Math.min(d.per_day.length, 7);
-  for (let i = 0; i < ticks; i++) {
-    const x = perBreak ? xmin + (xmax - xmin) * (i + 0.5) / ticks
-      : new Date(d.per_day[Math.round(i * (d.per_day.length - 1) / Math.max(1, ticks - 1))].date + "T12:00:00").getTime() / 1000;
-    const t = el("text", {x: X(x), y: H - 6, "text-anchor": "middle"}); t.textContent = xLabel(x); g.appendChild(t);
-  }
-  // your typical time, as a dashed reference line labelled at the right
-  if (typical != null) {
-    const y = Y(Math.min(typical / 60, ymax));
-    svg.appendChild(el("line", {x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--ink-3)", "stroke-dasharray": "4 4", class: "ref"}));
-    const t = el("text", {x: W - R + 8, y: y + 4, fill: "var(--ink-2)", "font-size": 11}); t.textContent = `typical ${dur(typical)}`;
-    svg.appendChild(t);
-  }
+  svg.appendChild(el("line", {x1: 0, x2: W, y1: Y(0), y2: Y(0), stroke: "var(--hair)", "stroke-width": 1.5}));
+  if (typical != null) svg.appendChild(el("line", {x1: 0, x2: W, y1: Y(Math.min(typical / 60, ymax)), y2: Y(Math.min(typical / 60, ymax)),
+                                                   stroke: "var(--ink-2)", "stroke-dasharray": "5 5", "stroke-width": 1.5}));
   const color = p => p.cliff ? "var(--s1)" : "var(--s2)";
   if (perBreak) {
-    const bw = Math.max(6, Math.min(14, (W - L - R) / Math.max(pts.length, 1) * 0.5));
+    const bw = Math.max(8, Math.min(18, (W - 16) / Math.max(pts.length, 1) * 0.5));
     pts.forEach((p, i) => {
-      const x = X(p.x), y = Y(p.y), h = Y(0) - y;
-      const bar = el("path", {d: `M${x - bw / 2} ${Y(0)} V${y + 4} Q${x - bw / 2} ${y} ${x - bw / 2 + 4} ${y} H${x + bw / 2 - 4} Q${x + bw / 2} ${y} ${x + bw / 2} ${y + 4} V${Y(0)} Z`,
-        fill: p.never ? "none" : color(p), stroke: p.never ? "var(--ink-3)" : "none", "stroke-dasharray": p.never ? "3 3" : "", class: "bar"});
+      const x = X(p.x), y = Y(p.y), r = Math.min(6, bw / 2);
+      const bar = el("path", {d: `M${x - bw / 2} ${Y(0)} V${y + r} Q${x - bw / 2} ${y} ${x - bw / 2 + r} ${y} H${x + bw / 2 - r} Q${x + bw / 2} ${y} ${x + bw / 2} ${y + r} V${Y(0)} Z`,
+        fill: p.never ? "none" : color(p), class: "bar", "stroke-dasharray": p.never ? "4 3" : ""});
+      if (p.never) bar.style.stroke = "var(--ink-3)";
       bar.style.setProperty("--i", i);
       svg.appendChild(bar);
-      if (p.never) { const t = el("text", {x, y: y - 6, "text-anchor": "middle", fill: "var(--ink-3)", "font-size": 10}); t.textContent = "15+"; svg.appendChild(t); }
-      const hit = el("rect", {x: x - Math.max(bw, 16) / 2, y: T, width: Math.max(bw, 16), height: H - T - B, fill: "transparent"});
+      const hit = el("rect", {x: x - Math.max(bw, 18) / 2, y: 0, width: Math.max(bw, 18), height: H, fill: "transparent"});
       hit.addEventListener("mouseenter", () => bar.classList.add("hot"));
       hit.addEventListener("mouseleave", () => bar.classList.remove("hot"));
       const b = p.b;
       hover(hit, `<b>Back at ${clock(b.end)}</b> after ${dur(b.seconds)} away<br>` +
-        (p.never ? "Didn't settle within 15 min" : `Refocused in <b>${dur(b.settle_s)}</b>`) + ` · ${b.switches} switches` +
+        (p.never ? "Didn't settle within 15 min" : `Refocused in <b>${dur(b.settle_s)}</b>`) +
         (b.first_after ? `<br>First opened ${esc(b.first_after)}` : "") +
-        (b.cliffhanger ? `<br>Cliffhanger: “${esc(b.cliffhanger.note)}”` : "<br>No cliffhanger"));
+        (b.cliffhanger ? `<br>Cliffhanger: “${esc(b.cliffhanger.note)}”` : ""));
       svg.appendChild(hit);
     });
   } else {
     [true, false].forEach(cl => {
       const ser = pts.filter(p => p.cliff === cl).sort((a, b) => a.x - b.x);
       if (ser.length > 1) svg.appendChild(el("path", {d: "M" + ser.map(p => `${X(p.x)},${Y(p.y)}`).join(" L"), fill: "none",
-        stroke: cl ? "var(--s1)" : "var(--s2)", "stroke-width": 2, class: "line", pathLength: 1}));
+        stroke: cl ? "var(--s1)" : "var(--s2)", "stroke-width": 2.5, "stroke-linejoin": "round"}));
       ser.forEach((p, i) => {
-        const dot = el("circle", {cx: X(p.x), cy: Y(p.y), r: 4.5, fill: color(p), stroke: "var(--card)", "stroke-width": 2, class: "pt"});
+        const dot = el("circle", {cx: X(p.x), cy: Y(p.y), r: 6, fill: color(p), class: "pt"});
         dot.style.setProperty("--i", i); svg.appendChild(dot);
-        const hit = el("circle", {cx: X(p.x), cy: Y(p.y), r: 12, fill: "transparent"});
+        const hit = el("circle", {cx: X(p.x), cy: Y(p.y), r: 14, fill: "transparent"});
         hit.addEventListener("mouseenter", () => dot.classList.add("hot"));
         hit.addEventListener("mouseleave", () => dot.classList.remove("hot"));
         hover(hit, `${day(p.x)}: typical ${dur(p.y * 60)}<br>${cl ? "With" : "Without"} a cliffhanger`);
@@ -370,57 +347,49 @@ function drawChart(d) {
       });
     });
   }
-  if (!pts.length) {
-    const t = el("text", {x: (W - R + L) / 2, y: H / 2, "text-anchor": "middle", fill: "var(--ink-3)", "font-size": 13});
-    t.textContent = perBreak ? "No breaks yet today. Step away for 2 minutes and one shows up here." : "No breaks in this range yet.";
-    svg.appendChild(t);
-  }
-  const a = s.with_cliffhanger, b = s.without_cliffhanger;
-  const stat = (v, n, label, c) => `<div><span class="dot" style="background:${c}"></span>` +
-    (v == null ? `<i>${n ? "Never settled" : "No breaks yet"}</i>` : `<b>${dur(v)}</b>`) +
-    `<span>${label}<br><small>${n} break${n === 1 ? "" : "s"}</small></span></div>`;
-  $("#refocus-hero").innerHTML = stat(a.median_settle_s, a.breaks, "typical with a cliffhanger", "var(--s1)") +
-    stat(b.median_settle_s, b.breaks, "typical without one", "var(--s2)") +
-    (a.median_settle_s == null ? `<button class="btn small" data-act="cliff">Try one before your next break</button>` : "");
   const never = pts.some(p => p.never);
-  $("#chart-key").innerHTML = `<span class="chip"><span class="dot" style="background:var(--s1)"></span>With a cliffhanger</span>` +
-    `<span class="chip"><span class="dot" style="background:var(--s2)"></span>Without</span>` +
-    (never ? `<span class="chip"><span class="dot hollow"></span>Never settled (15+ min)</span>` : "") +
-    (typical != null ? `<span class="chip"><span class="dash"></span>Your typical time</span>` : "");
+  $("#legend").innerHTML =
+    `<span><i class="sw" style="background:var(--s1)"></i>With a cliffhanger</span>` +
+    `<span><i class="sw" style="background:var(--s2)"></i>Without</span>` +
+    (never ? `<span><i class="sw hollow"></i>Didn't settle</span>` : "") +
+    `<span><i class="dash"></i>Your typical time</span>` +
+    `<span class="how">${pts.length ? (perBreak ? "One bar per break today · taller = longer to refocus" : "One dot per day · higher = longer to refocus")
+                                    : (perBreak ? "No breaks yet today" : "No breaks in this range yet")}</span>`;
 }
 
 function drawBigs(d) {
-  const t = d.totals;
-  const big = (v, l, why) => `<div class="big"><b>${v}</b><span>${l}</span><small>${why}</small></div>`;
+  const t = d.totals, s = d.summary, a = s.with_cliffhanger, b = s.without_cliffhanger;
+  const none = n => n ? `<i>didn't settle</i>` : `<i>none yet</i>`;
   $("#bigs").innerHTML = [
-    big(t.breaks, t.breaks === 1 ? "break" : "breaks", "Times you stepped away for 2 minutes or more."),
-    big(t.median_switches ?? "–", "switches after a break", "App or tab changes in the first 5 minutes back. Fewer means you knew where to go."),
-    big(t.back_on_task_pct == null ? "–" : Math.round(t.back_on_task_pct) + "%", "back to the same task", "How often you picked up what you'd left."),
+    big(num(t.breaks), t.breaks === 1 ? "break" : "breaks"),
+    big(b.median_settle_s == null ? none(b.breaks) : dur(b.median_settle_s), "to refocus, without a cliffhanger"),
+    big(a.median_settle_s == null ? none(a.breaks) : dur(a.median_settle_s), "to refocus, with one"),
+    big(t.back_on_task_pct == null ? "–" : Math.round(t.back_on_task_pct) + "%", "came back to the same task"),
   ].join("");
 }
 
 /* ================= BREAKS ================= */
 function drawBreaks(d) {
   if (!d.breaks.length) { $("#breaks-table").innerHTML = '<div class="empty">No breaks in this range yet.<br>Step away from your Mac for 2 minutes and one will show up here.</div>'; return; }
-  const tag = b => b.on_task == null ? '<span class="tag na">Unknown</span>' : b.on_task ? '<span class="tag yes">Same task</span>' : '<span class="tag no">Something else</span>';
-  $("#breaks-table").innerHTML = `<table><thead><tr><th>Stepped away</th><th>For</th><th>Was working in</th><th>Cliffhanger</th>
+  const back = b => b.on_task == null ? '<span class="muted">–</span>' : b.on_task ? "Same task" : "Something else";
+  $("#breaks-table").innerHTML = `<table><thead><tr><th>Stepped away</th><th>For</th><th>Was in</th><th>Cliffhanger</th>
     <th>First opened</th><th title="Time until you stayed on one task for 3 minutes">Refocus</th><th title="App or tab changes in the first 5 minutes back">Switches</th><th>Came back to</th></tr></thead><tbody>` +
     d.breaks.slice().reverse().map(b => `<tr>
-      <td class="num">${d.days > 1 ? day(b.start) + " " : ""}${clock(b.start)}${b.confirmed ? ' <span class="muted" title="You confirmed you were away">✓</span>' : ""}</td>
+      <td class="num">${d.days > 1 ? day(b.start) + " " : ""}${clock(b.start)}</td>
       <td class="num">${dur(b.seconds)}</td>
       <td>${esc(b.site || b.app || "–")}</td>
-      <td>${b.cliffhanger ? `<span class="note">“${esc(b.cliffhanger.note)}”</span>` : '<span class="muted">none</span>'}</td>
-      <td>${b.first_after ? esc(b.first_after) + (b.first_label === "distraction" ? ' <span class="tag no">distraction</span>' : "") : "–"}</td>
+      <td>${b.cliffhanger ? `<span class="note">“${esc(b.cliffhanger.note)}”</span>` : '<span class="muted">–</span>'}</td>
+      <td>${b.first_after ? (b.first_label === "distraction" ? `<span class="flag">${esc(b.first_after)}</span>` : esc(b.first_after)) : "–"}</td>
       <td class="num">${b.settle_s == null ? '<span class="muted">15+ min</span>' : dur(b.settle_s)}</td>
-      <td class="num">${b.switches}</td>
-      <td>${tag(b)}</td></tr>`).join("") + "</tbody></table>";
+      <td class="num">${num(b.switches)}</td>
+      <td>${back(b)}</td></tr>`).join("") + "</tbody></table>";
 }
 
 /* ================= HABITS ================= */
 const KIND = {site: "on", app: "in", title: "in windows titled"};
 function ruleText(h) {
   const when = h.start_hour != null && h.end_hour != null ? `, between ${hm(h.start_hour * 60)} and ${hm(h.end_hour * 60)}` : "";
-  return `${h.direction === "less" ? "At most" : "At least"} ${h.min_minutes} min a day ${KIND[h.match_kind]} ${esc(h.match_value)}${when}`;
+  return `${h.direction === "less" ? "At most" : "At least"} ${num(h.min_minutes)} min a day ${KIND[h.match_kind]} ${esc(h.match_value)}${when}`;
 }
 const TEMPLATES = [
   {name: "Calculus practice", direction: "more", kind: "site", value: "canvas.ncssm.edu", min: 20, label: "20 min on Canvas", start: 18, end: 22},
@@ -433,26 +402,24 @@ function drawHabits(list) {
   $("#habit-ideas").classList.toggle("hidden", list.length >= 2);
   const box = $("#habit-list");
   $("#habit-templates").innerHTML = TEMPLATES.map((t, i) => `<button class="template" data-t="${i}">
-      <span class="tag ${t.direction === "less" ? "no" : "yes"}">${t.direction === "less" ? "Do less" : "Do more"}</span>${esc(t.label)}</button>`).join("");
-  $$("[data-t]").forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.t]; openHabit(null, t); });
+      <small>${t.direction === "less" ? "Do less" : "Do more"}</small>${esc(t.label)}</button>`).join("");
+  $$("[data-t]").forEach(b => b.onclick = () => openHabit(null, TEMPLATES[+b.dataset.t]));
   if (!list.length) {
-    box.innerHTML = `<section><div class="empty"><b>No habits yet.</b><br>Pick one of the ideas below, or make your own.<br><br>
-      <button class="btn" data-act="habit">New habit</button></div></section>`;
+    box.innerHTML = `<div class="card"><section><div class="empty"><b>No habits yet.</b><br>Pick an idea below, or press New habit.</div></section></div>`;
     return;
   }
   box.innerHTML = list.map(h => {
     const s = h.stats, last = h.checkins[h.checkins.length - 1];
     const cells = h.days.map((d, di) => `<span style="--i:${di}" class="${!d.tracked ? "off" : d.done ? "done" : d.minutes > 0 ? "part" : ""}"
-      title="${esc(d.date)}: ${d.tracked ? d.minutes + " min" + (d.done ? " ✓" : "") : "before this habit"}"></span>`).join("");
-    return `<div class="habit">
-      <div><h3>${esc(h.name)} <span class="tag ${h.direction === "less" ? "no" : "yes"}">${h.direction === "less" ? "Do less" : "Do more"}</span></h3><div class="rule">${ruleText(h)}</div></div>
+      title="${esc(d.date)}: ${d.tracked ? num(d.minutes) + " min" + (d.done ? ", goal met" : "") : "before this habit"}"></span>`).join("");
+    return `<div class="habit glass">
+      <div><h3>${esc(h.name)}</h3><div class="rule">${h.direction === "less" ? "Do less · " : "Do more · "}${ruleText(h)}</div></div>
       <div class="habit-btns"><button class="btn ghost small" data-edit="${h.id}">Edit goal</button><button class="btn ghost small" data-archive="${h.id}">Archive</button></div>
-      <div class="days" aria-label="Last 28 days">${cells}</div>
-      <div class="days-key"><span><i class="done"></i>Goal met</span><span><i class="part"></i>Some</span><span><i></i>Missed</span><span class="muted">Last 28 days</span></div>
+      <div class="days" aria-label="Last 28 days; filled squares are days the goal was met">${cells}</div>
       <div class="stats">
         <div><b>${s.days_done} / ${s.days_tracked}</b>days met</div>
-        <div><b>${s.current_run}</b>days in a row</div>
-        <div><b>${s.usual_start_min == null ? "–" : hm(s.usual_start_min)}</b>usual start${s.timing_spread_min != null ? ` (± ${s.timing_spread_min} min)` : ""}</div>
+        <div><b>${num(s.current_run)}</b>days in a row</div>
+        <div><b>${s.usual_start_min == null ? "–" : hm(s.usual_start_min)}</b>usual start</div>
         <div><b>${last ? last.score + " / 7" : "–"}</b>feels automatic</div>
       </div>
       ${h.tip ? `<div class="habit-tip"><b>Try this</b>${esc(h.tip)}</div>` : ""}
@@ -519,34 +486,6 @@ $("#habit-form").onsubmit = async e => {
 };
 $$("#habit-form input, #habit-form select").forEach(n => n.addEventListener("input", () => $("#habit-error").textContent = ""));
 
-/* ================= LABELS ================= */
-function labelRows(list, compact) {
-  return list.map((x, i) => `<div class="lrow" data-i="${i}">
-      <div class="lname"><b>${esc(x.value)}</b><small>${x.kind === "site" ? "website" : "app"} · ${dur(x.seconds)}${!x.label && x.suggest ? " · usually a distraction" : ""}</small></div>
-      <div class="seg lab-seg">${["work", "distraction", "neutral"].map(l =>
-        `<button class="${l}${x.label === l ? " on" : ""}" data-l="${l}">${{work: "Work", distraction: "Distraction", neutral: compact ? "Neither" : "Neither"}[l]}</button>`).join("")}</div>
-    </div>`).join("");
-}
-function wireLabels(root, list, after) {
-  root.querySelectorAll(".lrow").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = async () => {
-    const x = list[+row.dataset.i];
-    await api("/api/labels", {kind: x.kind, value: x.value, label: b.dataset.l});
-    x.label = b.dataset.l;
-    row.querySelectorAll("button").forEach(o => o.classList.toggle("on", o === b));
-    row.classList.add("saved"); setTimeout(() => row.classList.remove("saved"), 600);
-    Cliff.refresh(); badge(); after && after();
-  }));
-}
-function drawLabels(list) {
-  const left = () => list.filter(x => !x.label).length;
-  const head = () => $("#labels-head").textContent = left() ? `${left()} left to label` : "All labelled. Nice.";
-  if (!list.length) { $("#labels-table").innerHTML = '<div class="empty">Nothing recorded yet. Use your Mac for a while and your apps will appear here.</div>'; head(); return; }
-  list.sort((a, b) => (!!a.label - !!b.label) || b.seconds - a.seconds);   // unlabelled first, most-used first
-  $("#labels-table").innerHTML = `<div class="lrows">${labelRows(list)}</div>`;
-  wireLabels($("#labels-table"), list, head);
-  head();
-}
-
 /* ================= WEEKLY CHECK-IN (on the Habits page) ================= */
 const SRBAI = ["is something I do automatically.", "is something I do without having to consciously remember.",
                "is something I do without thinking.", "is something I start doing before I realize I'm doing it."];
@@ -557,7 +496,7 @@ function drawCheckins(due) {
     SRBAI.map((q, qi) => `<div class="q"><span>${esc(h.name)} ${q}</span><span class="scale"><small>Disagree</small>` +
       [1, 2, 3, 4, 5, 6, 7].map(v => `<input type="radio" name="q${qi}" id="c${h.id}-${qi}-${v}" value="${v}"><label for="c${h.id}-${qi}-${v}">${v}</label>`).join("") +
       `<small>Agree</small></span></div>`).join("") +
-    `<div class="error"></div><div class="row" style="display:flex;justify-content:flex-end"><button class="btn">Save</button></div></form>`).join("");
+    `<div class="error"></div><div style="display:flex;justify-content:flex-end"><button class="btn">Save</button></div></form>`).join("");
   $$(".checkin").forEach(f => {
     f.addEventListener("change", () => f.querySelector(".error").textContent = "");
     f.onsubmit = async e => {
@@ -570,25 +509,33 @@ function drawCheckins(due) {
   });
 }
 
-/* ================= SETTINGS ================= */
-function themePref() { try { return localStorage.getItem("ch-theme") || "system"; } catch (e) { return "system"; } }
-function applyTheme(pref) {
-  try { localStorage.setItem("ch-theme", pref); } catch (e) {}
-  const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  $$("#theme-seg button").forEach(b => b.classList.toggle("on", b.dataset.theme === pref));
-  if (VIEW === "overview" && OVERVIEW) drawOverview(OVERVIEW);
+/* ================= WORK OR DISTRACTION (in Settings) ================= */
+function drawLabels(list) {
+  if (!list.length) { $("#labels-table").innerHTML = '<div class="empty">Nothing recorded yet. Your apps show up here once you\'ve used your Mac for a while.</div>'; return; }
+  list.sort((a, b) => b.seconds - a.seconds);
+  $("#labels-table").innerHTML = list.map((x, i) => `<div class="lrow" data-i="${i}">
+      <div class="lname"><b>${esc(x.value)}</b><small>${x.kind === "site" ? "website" : "app"} · ${dur(x.seconds)}${x.auto ? " · sorted for you" : x.label ? "" : " · not sorted yet"}</small></div>
+      <div class="seg lab-seg">${["work", "distraction", "neutral"].map(l =>
+        `<button class="${l}${x.label === l ? " on" : ""}" data-l="${l}">${{work: "Work", distraction: "Distraction", neutral: "Neither"}[l]}</button>`).join("")}</div>
+    </div>`).join("");
+  $$("#labels-table .lrow").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = async () => {
+    const x = list[+row.dataset.i];
+    await api("/api/labels", {kind: x.kind, value: x.value, label: b.dataset.l});
+    x.label = b.dataset.l; x.auto = false;
+    row.querySelectorAll("button").forEach(o => o.classList.toggle("on", o === b));
+    row.querySelector("small").textContent = `${x.kind === "site" ? "website" : "app"} · ${dur(x.seconds)}`;
+    row.classList.add("saved"); setTimeout(() => row.classList.remove("saved"), 600);
+    Cliff.refresh();
+  }));
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => themePref() === "system" && applyTheme("system"));
-$$("#theme-seg button").forEach(b => b.onclick = () => applyTheme(b.dataset.theme));
 
+/* ================= SETTINGS ================= */
 async function saveSetting(changes) {
   try { SETTINGS = {...SETTINGS, ...(await api("/api/settings", changes))}; drawSettings(SETTINGS); status(); }
   catch (x) { alert(x.message); }
 }
 function drawSettings(st) {
   SETTINGS = st;
-  $$("#theme-seg button").forEach(b => b.classList.toggle("on", b.dataset.theme === themePref()));
   $$("#cliff-seg button").forEach(b => b.classList.toggle("on", (b.dataset.cliff === "on") === Cliff.enabled()));
   const paused = st.PAUSED_UNTIL > Date.now() / 1000;
   $("#tracking-text").textContent = !ME.tracking ? "Recording someone else's account on this Mac."
@@ -682,62 +629,83 @@ $("#cliff-save").onclick = async () => {
   } catch (x) { $("#cliff-error").textContent = x.message; }
 };
 
-/* ================= WELCOME TOUR ================= */
-const Tour = (() => {
-  let i = 0, labels = [];
-  const art = {
-    hello: () => `<div class="art-cliff">${$("#cliff-mascot .cliff-art").innerHTML}</div>`,
-    cliff: () => `<div class="art-steps"><div><i>1</i><span>Write your next step</span><em>“Start 3b with the chain rule”</em></div>
-      <div><i>2</i><span>Step away</span></div>
-      <div><i>3</i><span>Come back to your note</span><em>HangTime times how fast you settle in</em></div></div>`,
-    labels: () => `<div class="art-cliff small">${$("#cliff-mascot .cliff-art").innerHTML}</div>`,
-  };
-  const steps = [
-    {art: "hello", title: "Welcome to HangTime.", text: () => `<p>HangTime times how long it takes you to get back into work after a break. It runs on its own; you don't log anything.</p>
-      <p>Everything stays on this Mac.</p>`},
-    {art: "cliff", title: "Leave a cliffhanger.", text: () => `<p>Before a break, write your very next step: use <b>Leave a cliffhanger</b>, or the HangTime icon in the menu bar.</p>
-      <p>When you're back, your note is waiting, and HangTime shows whether notes like it make you faster.</p>`},
-    {art: "labels", title: "Which of these is work?", text: () => labels.length
-      ? `<p>Label your most-used apps so HangTime can spot distractions. You can change these on <b>Label apps</b>.</p><div class="lrows tour-labels">${labelRows(labels.slice(0, 4), true)}</div>`
-      : `<p>Once you've used your Mac for a while, label your most-used apps on <b>Label apps</b> so HangTime can spot distractions.</p>`,
-     after: box => labels.length && wireLabels(box, labels.slice(0, 4))},
+/* ================= SETUP: Cliff's questions =================
+   Three quick multiple-choice questions. The answers sort apps into work and distraction
+   automatically (see autolabel.py) and decide which tips come first. */
+const Survey = (() => {
+  const Q = [
+    {key: "uses", title: "What will you use HangTime for?", text: "Pick everything that fits. Apps for these count as <b>work</b>.",
+     opts: [["school", "Schoolwork", "Canvas, Google Docs, Notes"], ["coding", "Coding", "VS Code, GitHub, Terminal"],
+            ["research", "Research", "Google Scholar, papers, PDFs"], ["reading", "Reading", "Books, Kindle"],
+            ["writing", "Writing", "Docs, Pages, Word"], ["creative", "Creative work", "Figma, GarageBand, iMovie"]]},
+    {key: "pulls", title: "What pulls you away most?", text: "Pick everything that fits. These count as <b>distractions</b>.",
+     opts: [["youtube", "YouTube", ""], ["social", "Social media", "Instagram, TikTok, Snapchat, X"], ["games", "Games", "Roblox, Steam, chess"],
+            ["messaging", "Messaging", "Discord, Messages, WhatsApp"], ["streaming", "Streaming", "Netflix, Twitch"],
+            ["news", "Reddit and news", ""], ["shopping", "Shopping", "Amazon, Etsy"]]},
+    {key: "hopes", title: "What do you want to see?", text: "These are what HangTime can show you now. I'll put your picks first.",
+     opts: [["refocus", "How fast I refocus", "After every break"], ["cliffhangers", "Whether cliffhangers help", "With vs. without a note"],
+            ["distractions", "My biggest distractions", "What I open first when I'm back"], ["habits", "Habits checked off for me", "Do more, or do less"]]},
   ];
+  let step = 0, ans = {uses: [], pulls: [], hopes: []}, result = null;
+  const steps = 1 + Q.length + 1;                 // hello, three questions, summary
+
   function draw() {
-    const s = steps[i];
-    $("#tour-art").innerHTML = art[s.art]();
-    $("#tour-art").className = "tour-art art-" + s.art;
-    $("#tour-step").textContent = `${i + 1} of ${steps.length}`;
-    $("#tour-title").textContent = s.title;
-    $("#tour-text").innerHTML = s.text();
-    s.after && s.after($("#tour-text"));
-    $("#tour-dots").innerHTML = steps.map((_, k) => `<span class="${k === i ? "on" : ""}"></span>`).join("");
-    $("#tour-back").classList.toggle("hidden", i === 0);
-    $("#tour-skip").classList.toggle("hidden", i === steps.length - 1);
-    $("#tour-next").textContent = i === steps.length - 1 ? "Start using HangTime" : "Next";
-    const body = $("#tour .tour-body"); body.classList.remove("swap"); void body.offsetWidth; body.classList.add("swap");
+    const body = $("#sv-body");
+    $("#sv-error").textContent = "";
+    if (step === 0) {
+      body.innerHTML = `<h2>Hi, I'm Cliff.</h2><p>Three quick questions so HangTime knows what counts as work for you and what pulls you away.
+        Then it sorts your apps by itself. Everything stays on this Mac.</p>`;
+    } else if (step <= Q.length) {
+      const q = Q[step - 1];
+      body.innerHTML = `<h2>${q.title}</h2><p>${q.text}</p><div class="opts">${q.opts.map(([k, label, hint]) =>
+        `<button class="opt${ans[q.key].includes(k) ? " on" : ""}" data-k="${k}" aria-pressed="${ans[q.key].includes(k)}"><span class="tick">✓</span><span>${label}${hint ? `<small>${hint}</small>` : ""}</span></button>`).join("")}</div>`;
+      body.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+        const k = b.dataset.k, list = ans[q.key], i = list.indexOf(k);
+        if (i >= 0) list.splice(i, 1); else list.push(k);
+        b.classList.toggle("on", i < 0); b.setAttribute("aria-pressed", i < 0);
+        $("#sv-error").textContent = "";
+      });
+    } else {
+      const s = result.summary, li = xs => xs.length ? xs.map(x => `<li>${esc(x)}</li>`).join("") : "<li>Nothing yet</li>";
+      body.innerHTML = `<h2>Got it.</h2><p>Here's how I'll sort things. New apps get sorted the same way, and you can change any of them in <b>Settings</b>.</p>
+        <div class="sum"><div><h3><i class="dot" style="background:var(--blue)"></i>Work</h3><ul>${li(s.work)}</ul></div>
+        <div><h3><i class="dot" style="background:var(--accent)"></i>Distraction</h3><ul>${li(s.distraction)}</ul></div></div>
+        <p>One thing to try: before your next break, press <b>Leave a cliffhanger</b>.</p>`;
+    }
+    $("#sv-dots").innerHTML = Array.from({length: steps}, (_, k) => `<span class="${k === step ? "on" : ""}"></span>`).join("");
+    $("#sv-back").classList.toggle("hidden", step === 0 || step === steps - 1);
+    $("#sv-next").textContent = step === 0 ? "Let's go" : step === steps - 1 ? "Start using HangTime" : step === Q.length ? "Sort my apps" : "Next";
+    body.classList.remove("swap"); void body.offsetWidth; body.classList.add("swap");
+    const art = $("#survey .cliff-art"); art.classList.remove("hop"); void art.offsetWidth; art.classList.add("hop");
+  }
+  async function next() {
+    if (step >= 1 && step <= Q.length && !ans[Q[step - 1].key].length && Q[step - 1].key !== "pulls") {
+      $("#sv-error").textContent = "Pick at least one."; return;
+    }
+    if (step === Q.length) {
+      try { result = await api("/api/survey", ans); } catch (x) { $("#sv-error").textContent = x.message; return; }
+      Cliff.refresh();
+    }
+    if (step === steps - 1) { enterApp(); return; }
+    step++; draw();
   }
   async function open() {
-    i = 0;
+    step = 0;
+    const prev = await api("/api/survey").catch(() => ({}));
+    ans = prev.answers ? {uses: [...prev.answers.uses], pulls: [...prev.answers.pulls], hopes: [...prev.answers.hopes]} : {uses: [], pulls: [], hopes: []};
+    const art = $("#survey .cliff-art");
+    if (!art.querySelector("svg")) art.innerHTML = await fetch("/static/cliff.svg").then(r => r.text()).catch(() => "");
     window.chTouring = true; Cliff.close();
-    try { labels = (await api("/api/labels")).filter(x => !x.label); } catch (e) { labels = []; }
-    draw(); $("#tour").showModal();
+    $("#app").classList.add("hidden"); $("#auth").classList.add("hidden");
+    $("#survey").classList.remove("hidden");
+    draw();
   }
-  async function finish() {
-    $("#tour").close();
-    window.chTouring = false;
-    PREFS.onboarded = "1";
-    try { await api("/api/prefs", {onboarded: "1"}); } catch (e) {}
-    refresh(); Cliff.say(VIEW, ME && ME.name, true);
-  }
-  $("#tour-next").onclick = () => { if (i === steps.length - 1) finish(); else { i++; draw(); } };
-  $("#tour-back").onclick = () => { if (i > 0) { i--; draw(); } };
-  $("#tour-skip").onclick = finish;
-  $("#tour").addEventListener("cancel", e => { e.preventDefault(); finish(); });
+  $("#sv-next").onclick = next;
+  $("#sv-back").onclick = () => { if (step > 0) { step--; draw(); } };
   return {open};
 })();
 
 /* ================= GO ================= */
-window.addEventListener("resize", () => VIEW === "overview" && OVERVIEW && drawChart(OVERVIEW));
-setInterval(() => ME && ["overview", "breaks"].includes(VIEW) && refresh(), 60000);
+setInterval(() => ME && ["overview", "breaks"].includes(VIEW) && !$("#app").classList.contains("hidden") && refresh(), 60000);
 setInterval(() => ME && leftoff(), 20000);
 start().then(() => { if (!ME) showAuth(); });

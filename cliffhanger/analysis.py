@@ -208,8 +208,8 @@ def label_suggestions(con, uid, days=14, now=None):
             use[("site", a["site"])] += step
         elif a.get("app"):
             use[("app", a["app"])] += step
-    lab = store.labels(con, uid)
-    return [{"kind": k, "value": v, "seconds": s, "label": lab.get((k, v)),
+    lab, src = store.labels(con, uid), store.label_sources(con, uid)
+    return [{"kind": k, "value": v, "seconds": s, "label": lab.get((k, v)), "auto": src.get((k, v)) == "auto",
              "suggest": "distraction" if k == "site" and v in USUAL_DISTRACTIONS else None}
             for (k, v), s in use.most_common(40) if s >= 60]
 
@@ -319,10 +319,10 @@ def insights(o, habits, labels_count=0):
     breaks = o["breaks"]
     unl = (o.get("by_label") or {}).get("unlabelled", 0)
     if t["active_s"] >= 1800 and unl / max(t["active_s"], 1) > 0.4:
-        out.append({"id": "labels", "tone": "tip", "title": "Tell HangTime what's work",
-                    "body": f"{_mins(unl)} of your time was on apps and sites you haven't labelled, so HangTime "
-                            f"can't tell focus from distraction yet. It takes about a minute.",
-                    "action": {"label": "Label apps", "do": "labels"}})
+        out.append({"id": "labels", "tone": "tip", "title": "Sort a few more apps",
+                    "body": f"{_mins(unl)} of your time was on apps and sites HangTime couldn't sort from your setup "
+                            f"answers. Marking the top few as work or distraction takes a minute.",
+                    "action": {"label": "Sort apps", "do": "labels"}})
     a, b = s["with_cliffhanger"], s["without_cliffhanger"]
     if a["median_settle_s"] is not None and b["median_settle_s"] is not None and a["breaks"] >= 2 and b["breaks"] >= 2:
         diff = b["median_settle_s"] - a["median_settle_s"]
@@ -406,3 +406,13 @@ def home(con, uid, now=None):
         "habits": len(store.habits(con, uid)),
         "labelled": len(store.labels(con, uid)),
     }
+
+
+HOPE_FOR = {"refocus": {"cliff-try", "cliff-works", "switches", "long"}, "cliffhangers": {"cliff-try", "cliff-works", "cliff-smaller"},
+            "distractions": {"first-stop", "labels"}, "habits": {"habit"}}
+
+
+def order_by_hopes(items, hopes):
+    """Put the findings he said he wanted to see first; keep the rest in their order."""
+    want = set().union(*(HOPE_FOR.get(h, set()) for h in hopes)) if hopes else set()
+    return sorted(items, key=lambda i: i["id"] not in want)

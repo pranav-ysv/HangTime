@@ -27,6 +27,7 @@ needs a signed-in session (HttpOnly cookie).
   GET  /api/cliffhanger/current  the next step he left and hasn't marked done
   POST /api/cliffhanger/done   {id}
   POST /api/habits/update      {id, name, match_kind, match_value, min_minutes, start_hour, end_hour, direction}
+  GET  /api/survey  POST /api/survey   setup answers {uses, pulls, hopes}; saving re-sorts apps automatically
   GET  /api/prefs  POST /api/prefs   per-account choices (welcome tour seen, how chatty Cliff is)
   GET  /api/settings  POST /api/settings   Mac-wide settings (break rules, reminders, privacy lists, pause)
   GET  /api/export             download everything stored for this account (JSON)
@@ -41,7 +42,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .. import analysis, auth, config, store
+from .. import analysis, auth, autolabel, config, store
 
 mimetypes.add_type("font/woff2", ".woff2")
 mimetypes.add_type("image/svg+xml", ".svg")
@@ -126,6 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                 n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM samples WHERE user_id = ?", (uid,)).fetchone()
                 self._json({"samples": n, "last_ts": last, "tracking": store.active_user(con) == uid})
             elif p == "/api/overview":
+                autolabel.apply(con, uid)            # sort any newly seen apps by the setup answers
                 days = max(1, min(int(q.get("days", ["1"])[0]), 90))
                 self._json(analysis.overview(con, days, uid=uid))
             elif p == "/api/habits":
@@ -143,7 +145,12 @@ class Handler(BaseHTTPRequestHandler):
             elif p == "/api/insights":
                 days = max(1, min(int(q.get("days", ["7"])[0]), 90))
                 o = analysis.overview(con, days, uid=uid)
-                self._json(analysis.insights(o, store.habits(con, uid), len(store.labels(con, uid))))
+                ins = analysis.insights(o, store.habits(con, uid), len(store.labels(con, uid)))
+                hopes = (autolabel.get_answers(con, uid) or {}).get("hopes", [])
+                self._json(analysis.order_by_hopes(ins, hopes))
+            elif p == "/api/survey":
+                a = autolabel.get_answers(con, uid)
+                self._json({"answers": a, "summary": autolabel.summary(con, uid, a) if a else None})
             elif p == "/api/cliffhanger/current":
                 self._json(store.current_cliffhanger(con, uid))
             elif p == "/api/prefs":
@@ -229,6 +236,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path == "/api/labels":
                     store.set_label(con, uid, data["kind"], data["value"], data["label"])
                     self._json({"ok": True})
+                elif path == "/api/survey":
+                    a = autolabel.save_answers(con, uid, data)
+                    self._json({"answers": a, "summary": autolabel.summary(con, uid, a)})
                 elif path == "/api/places":
                     store.label_place(con, data["net_id"], str(data["label"]).strip()[:40])
                     self._json({"ok": True})
