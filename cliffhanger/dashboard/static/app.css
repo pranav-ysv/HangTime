@@ -53,6 +53,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; 
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border: 1px solid var(--glass-edge); box-shadow: var(--lift);
 }
+/* glass inside glass: no second blur, just a brighter translucent layer */
+.card .seg, .card .btn.ghost, .card .btn.danger, .survey-card .opt, .survey-card .btn.ghost, dialog .seg, dialog .btn.ghost,
+.chart-pill .rail, .habit .btn.ghost, .insight .btn.ghost, .leftoff .btn.ghost, .cliff-bubble .btn.ghost {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .7); }
 .card { border-radius: var(--r-l); margin-bottom: var(--s-5); }
 .card > section { padding: var(--s-5) var(--s-6); }
 .card > section + section { border-top: 1px solid var(--hair); }
@@ -367,10 +371,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--s-3); margin-
        border-radius: 10px; opacity: 0; transition: opacity .1s; z-index: 60; max-width: 280px; line-height: 1.5; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
 
 /* ---------- Motion ---------- */
-@keyframes rise  { from { opacity: 0; transform: translateY(12px) scale(.99); } }
+@keyframes rise  { from { transform: translateY(12px) scale(.99); } }    /* slide only: content is never left invisible */
 @keyframes fade  { from { opacity: 0; } }
-@keyframes pop   { from { opacity: 0; transform: translateY(10px) scale(.95); } }
-@keyframes popin { from { opacity: 0; transform: scale(0); } }
+@keyframes pop   { from { transform: translateY(10px) scale(.95); } }
+@keyframes popin { from { transform: scale(.2); } }
 @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @keyframes rise-bar { from { transform: scaleY(0); } }
 body.anim .chart .bar { animation: rise-bar .6s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms + .1s); }
