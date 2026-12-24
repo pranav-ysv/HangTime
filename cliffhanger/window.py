@@ -4,7 +4,7 @@ Run by HangTime.app (built by tools/build_app.sh). The menu-bar app normally ser
 dashboard; if it isn't running, this window starts the dashboard server itself, so the
 window always opens. pywebview shows the page with WebKit, the engine Safari uses.
 
-Optional argument: a page to open, e.g. `python -m cliffhanger.window recap`.
+Optional argument: a page to open, e.g. `python -m cliffhanger.window habits`.
 """
 import sys
 import time
@@ -13,7 +13,7 @@ import urllib.request
 from . import config
 
 URL = f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}/"
-PAGES = {"overview", "habits", "breaks", "labels", "places", "recap", "settings"}
+PAGES = {"home", "overview", "habits", "breaks", "labels", "settings"}
 
 
 def server_up(timeout=0.5):

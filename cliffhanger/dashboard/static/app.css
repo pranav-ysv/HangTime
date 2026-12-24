@@ -519,3 +519,12 @@ select.pick { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6
 .mascot { min-height: 240px; }
 @media (max-height: 780px) { .cliff-art, .cliff-art svg { width: 96px; } .swing { width: 96px; left: 9px; transform-origin: 57px 0; }
   .rope { margin-left: 53.4px; width: 7.7px; } .nav a small { display: none; } }
+
+.flow.flow3 { grid-template-columns: repeat(3, 1fr); }
+.bigs3 { grid-template-columns: repeat(3, 1fr); }
+.days .off { opacity: .3; border-style: solid; }
+.checkin-box summary { cursor: pointer; display: flex; align-items: baseline; gap: 12px; font-size: 15px; list-style: none; }
+.checkin-box summary::-webkit-details-marker { display: none; }
+.checkin-box summary::before { content: "▸"; color: var(--accent-text); transition: transform .2s; display: inline-block; }
+.checkin-box[open] summary::before { transform: rotate(90deg); }
+.checkin-box summary span { font-size: 13px; color: var(--ink-2); }

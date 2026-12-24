@@ -21,7 +21,7 @@ def free_port():
 class StartPage(unittest.TestCase):
     def test_pages(self):
         self.assertEqual(window.start_url(["app"]), window.URL)
-        self.assertEqual(window.start_url(["app", "recap"]), window.URL + "#recap")
+        self.assertEqual(window.start_url(["app", "habits"]), window.URL + "#habits")
         self.assertEqual(window.start_url(["app", "-psn_0_1234"]), window.URL)       # macOS launch argument
         self.assertEqual(window.start_url(["app", "javascript:alert(1)"]), window.URL)
 

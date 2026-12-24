@@ -4,7 +4,7 @@ The menu-bar app: the part used during the day.
   Take a break...   asks for the next step (the cliffhanger), saves it with what is on screen
   On return         shows the cliffhanger; if the screen sat on one page the whole time, asks
                     "were you away, or still here?" so reading or watching isn't counted as a break
-  Weekly recap      a Sunday-evening notification, and the recap page
+  Weekly check-in   a Sunday-evening reminder to rate how automatic each habit feels
   Open dashboard    the local dashboard, where accounts, habits and labels live
   Pause logging     stops recording until resumed
 
@@ -76,7 +76,7 @@ class HangTimeApp(rumps.App):
             rumps.MenuItem("Take a break...", callback=self.take_break),
             None,
             rumps.MenuItem("Open dashboard", callback=self.open_dashboard),
-            rumps.MenuItem("Weekly recap", callback=lambda _: open_window("recap")),
+            rumps.MenuItem("Habits", callback=lambda _: open_window("habits")),
             self.pause_item,
         ]
         self.showing = None          # cliffhanger currently shown after a return
@@ -154,7 +154,7 @@ class HangTimeApp(rumps.App):
         if config.RECAP_WEEKDAY >= 0 and now.weekday() == config.RECAP_WEEKDAY and now.hour >= config.RECAP_HOUR \
                 and store.get_setting(self.logger.con, "recap_sent") != week and store.active_user(self.logger.con):
             store.set_setting(self.logger.con, "recap_sent", week)
-            notify("Weekly recap", "Ready to view.")
+            notify("Weekly check-in", "How automatic do your habits feel? One minute, on the Habits page.")
 
     # -- menu actions ------------------------------------------------------------
     def take_break(self, _):
