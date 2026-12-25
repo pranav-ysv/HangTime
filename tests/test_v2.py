@@ -206,3 +206,40 @@ class AutoLabel(Reset):
     def test_tips_follow_what_he_wants_to_see(self):
         items = [{"id": "labels"}, {"id": "habit"}, {"id": "cliff-try"}]
         self.assertEqual([i["id"] for i in analysis.order_by_hopes(items, ["habits"])], ["habit", "labels", "cliff-try"])
+
+
+class Profile(unittest.TestCase):
+    PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+           b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
+
+    def test_photo_must_be_a_real_image(self):
+        con = fresh_db()
+        con.execute("INSERT INTO users (id, name, email, pw_hash, created_ts) VALUES (1, 'P', 'p@x.com', 'x', 0)")
+        store.set_avatar(con, 1, self.PNG)
+        self.assertEqual(store.get_avatar(con, 1), (self.PNG, "image/png"))
+        for bad in (b"<svg onload=alert(1)>", b"GIF89a....", b"\x89PNG\r\n\x1a\n" + b"0" * 2_000_000):
+            with self.assertRaises(ValueError):
+                store.set_avatar(con, 1, bad)
+        store.clear_avatar(con, 1)
+        self.assertEqual(store.get_avatar(con, 1), (None, None))
+        store.rename_user(con, 1, "  Pranav Y  ")
+        self.assertEqual(con.execute("SELECT name FROM users WHERE id = 1").fetchone()[0], "Pranav Y")
+        with self.assertRaises(ValueError):
+            store.rename_user(con, 1, "   ")
+
+    def test_photo_routes(self):
+        import base64
+        w = WebV2(); WebV2.setUpClass()
+        _, _, setc = w.call("/api/auth/signup", {"name": "P", "email": "photo@x.com", "password": "longpassword",
+                                                 "is_13_or_older": True})
+        c = setc.split(";")[0]
+        self.assertFalse(w.call("/api/me", cookie=c)[1]["has_avatar"])
+        url = "data:image/png;base64," + base64.b64encode(self.PNG).decode()
+        self.assertEqual(w.call("/api/me/avatar", {"data_url": url}, c)[0], 200)
+        self.assertTrue(w.call("/api/me", cookie=c)[1]["has_avatar"])
+        req = urllib.request.Request(w.base + "/api/me/avatar", headers={"Cookie": c})
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual((r.headers["Content-Type"], r.read()), ("image/png", self.PNG))
+        self.assertEqual(w.call("/api/me/avatar", {"data_url": "data:image/svg+xml;base64,PHN2Zz4="}, c)[0], 400)
+        self.assertEqual(w.call("/api/me", {"name": "Pranav"}, c)[0], 200)
+        self.assertEqual(w.call("/api/me", cookie=c)[1]["name"], "Pranav")

@@ -55,12 +55,23 @@
     </nav>
     <div class="top-right">
       <a class="iconbtn glass" href="#settings" data-view="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
-      <div class="me"><div class="avatar" id="me-initial"></div><div><div id="me-name"></div><div class="status" id="me-status"></div></div></div>
+      <button class="me" id="me-btn" title="Your profile"><div class="avatar" id="me-avatar"></div><div><div id="me-name"></div><div class="status" id="me-status"></div></div></button>
     </div>
   </header>
 
-  <!-- Cliff hangs from the HangTime logo -->
+  <!-- Cliff hangs by a rope from a branch just under the HangTime logo -->
   <div class="mascot" id="cliff-mascot">
+    <svg class="branch" viewBox="0 0 214 40" aria-hidden="true">
+      <path class="limb" d="M-6 15 C24 10 46 17 74 14 C110 10 150 16 220 9"/>
+      <path class="limb-hi" d="M-4 12 C24 8 46 14 74 11 C110 8 150 13 218 6"/>
+      <path class="bark" d="M20 12 l6 3 M92 13 l5 -2 M140 12 l6 2"/>
+      <path class="twig" d="M170 12 C176 4 182 1 190 0"/>
+      <path class="leaf l1" d="M190 0 C198 -4 208 0 210 6 C202 8 194 6 190 0 Z"/>
+      <path class="leaf l2" d="M178 6 C180 -2 188 -5 192 -4 C190 3 184 7 178 6 Z"/>
+      <path class="leaf l3" d="M120 13 C126 22 124 30 118 34 C114 28 114 19 120 13 Z"/>
+      <path class="leaf l4" d="M14 13 C8 6 0 5 -4 9 C2 15 9 16 14 13 Z"/>
+      <g class="knot"><rect x="50" y="5" width="15" height="6" rx="3"/><rect x="49.5" y="10" width="16" height="6" rx="3"/><rect x="50" y="15" width="15" height="6" rx="3"/></g>
+    </svg>
     <div class="swing">
       <div class="rope"></div>
       <div class="cliff-art" role="button" tabindex="0" aria-label="Cliff the monkey. Click to hear what he has for you."></div>
@@ -230,6 +241,24 @@
     <div class="error" id="habit-error"></div>
     <div class="row"><button type="button" class="btn ghost" id="habit-cancel">Cancel</button><button class="btn" type="submit" id="habit-submit">Add habit</button></div>
   </form>
+</dialog>
+
+<dialog id="profile-dialog">
+  <h3>Your profile</h3>
+  <div class="sub" style="margin-bottom:18px">Your photo and name stay on this Mac.</div>
+  <div class="pf-row">
+    <div class="avatar pf-avatar" id="pf-avatar"></div>
+    <div class="pf-btns">
+      <button class="btn ghost small" id="pf-upload">Upload a photo</button>
+      <button class="btn ghost small" id="pf-remove">Remove photo</button>
+      <input type="file" id="pf-file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="sub">PNG, JPEG or WebP. It's cropped to a circle.</div>
+    </div>
+  </div>
+  <label class="field"><span>Name</span><input id="pf-name" maxlength="60" autocomplete="name"></label>
+  <div class="sub" id="pf-email"></div>
+  <div class="error" id="pf-error"></div>
+  <div class="row"><button class="btn ghost" id="pf-cancel">Cancel</button><button class="btn" id="pf-save">Save</button></div>
 </dialog>
 
 <dialog id="delete-dialog">

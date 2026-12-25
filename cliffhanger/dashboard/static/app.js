@@ -123,8 +123,7 @@ window.chPages = PAGES;
 async function start() {
   try { ME = await api("/api/me"); } catch (e) { return; }
   $("#auth").classList.add("hidden");
-  $("#me-initial").textContent = (ME.name || "?").trim()[0].toUpperCase();
-  $("#me-name").textContent = ME.name;
+  drawMe();
   if (!$("#cliff-mascot .cliff-art svg")) await Cliff.mount().catch(() => {});
   const sv = await api("/api/survey").catch(() => ({answers: null}));
   if (!sv.answers) { Survey.open(); return; }     // first time: Cliff's setup questions
@@ -612,6 +611,64 @@ $("#del-go").onclick = async () => {
     $("#delete-dialog").close();
     if (DELETE_WHAT === "account") { ME = null; showAuth(); } else refresh();
   } catch (x) { $("#del-error").textContent = x.message; }
+};
+
+/* ================= PROFILE (click your name) ================= */
+let AVATAR_V = Date.now();                 // bumps the photo address so a new photo shows at once
+function avatarHTML(user) {
+  return user.has_avatar ? `<img src="/api/me/avatar?v=${AVATAR_V}" alt="">` : esc((user.name || "?").trim()[0].toUpperCase());
+}
+function drawMe() {
+  $("#me-avatar").innerHTML = avatarHTML(ME);
+  $("#me-name").textContent = ME.name;
+}
+let PF = {photo: null, remove: false};     // the photo picked but not saved yet
+function drawPfAvatar() {
+  const box = $("#pf-avatar");
+  if (PF.photo) box.innerHTML = `<img src="${PF.photo}" alt="">`;
+  else box.innerHTML = PF.remove ? esc((ME.name || "?").trim()[0].toUpperCase()) : avatarHTML(ME);
+  $("#pf-remove").classList.toggle("hidden", !(PF.photo || (ME.has_avatar && !PF.remove)));
+}
+function openProfile() {
+  PF = {photo: null, remove: false};
+  $("#pf-name").value = ME.name; $("#pf-email").textContent = ME.email; $("#pf-error").textContent = "";
+  drawPfAvatar();
+  $("#profile-dialog").showModal();
+}
+$("#me-btn").onclick = openProfile;
+$("#pf-upload").onclick = () => $("#pf-file").click();
+$("#pf-remove").onclick = () => { PF = {photo: null, remove: true}; drawPfAvatar(); };
+$("#pf-cancel").onclick = () => $("#profile-dialog").close();
+$("#pf-name").oninput = () => $("#pf-error").textContent = "";
+$("#pf-file").onchange = () => {
+  const f = $("#pf-file").files[0];
+  $("#pf-file").value = "";
+  if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { $("#pf-error").textContent = "Use a PNG, JPEG or WebP photo."; return; }
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    // crop the middle square and shrink it to 256 px, so the saved photo is small
+    const side = Math.min(img.width, img.height), c = document.createElement("canvas");
+    c.width = c.height = 256;
+    c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+    PF = {photo: c.toDataURL("image/jpeg", 0.88), remove: false};
+    URL.revokeObjectURL(url); $("#pf-error").textContent = ""; drawPfAvatar();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); $("#pf-error").textContent = "That photo couldn't be opened."; };
+  img.src = url;
+};
+$("#pf-save").onclick = async () => {
+  const name = $("#pf-name").value.trim();
+  if (!name) { $("#pf-error").textContent = "Name needed."; return; }
+  try {
+    if (name !== ME.name) await api("/api/me", {name});
+    if (PF.photo) await api("/api/me/avatar", {data_url: PF.photo});
+    else if (PF.remove) await api("/api/me/avatar/remove", {});
+    ME = {...ME, ...(await api("/api/me"))};
+    AVATAR_V = Date.now(); drawMe();
+    if (VIEW === "settings") $("#acct-name").textContent = ME.name;
+    $("#profile-dialog").close();
+  } catch (x) { $("#pf-error").textContent = x.message; }
 };
 
 /* ================= CLIFFHANGER DIALOG ================= */

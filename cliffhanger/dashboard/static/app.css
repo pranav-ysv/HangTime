@@ -6,9 +6,11 @@
 /* ---------- Fonts ----------
    Display: Voyager Grotesque when it is installed on the Mac (double-click the font file, then Install);
    until then Archivo, widened, which is close. Archivo is SIL Open Font License (Archivo-OFL.txt).
-   Body: the Mac's own system font. */
+   Body: Manrope (SIL Open Font License, Manrope-OFL.txt). */
 @font-face { font-family: "Voyager Grotesque"; font-display: swap;
              src: local("Voyager Grotesque"), local("VoyagerGrotesque-Regular"), local("Voyager Grotesque Regular"); }
+@font-face { font-family: "Manrope HT"; font-display: swap; font-weight: 200 800;
+             src: url("/static/fonts/manrope-latin-wght-normal.woff2") format("woff2"); }
 @font-face { font-family: "Archivo HT"; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%;
              src: url("/static/fonts/archivo-latin-wdth-normal.woff2") format("woff2"); }
 
@@ -33,8 +35,8 @@
   --r-s: 12px; --r-m: 20px; --r-l: 28px; --r-pill: 999px;
   --display: "Voyager Grotesque", "Archivo HT", -apple-system, sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-  color: var(--ink); font-size: 14px;
+  font-family: "Manrope HT", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: var(--ink); font-size: 14px; font-feature-settings: "tnum" 0;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); -webkit-font-smoothing: antialiased; }
@@ -109,9 +111,17 @@ section { min-width: 0; }
 .iconbtn:hover { background: var(--glass-hi); box-shadow: var(--lift-hi); transform: rotate(30deg); }
 .iconbtn.on { background: #fff; }
 .iconbtn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.me { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
+.me { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); text-align: left; border: 0; background: transparent; cursor: pointer;
+      padding: 4px 14px 4px 4px; border-radius: var(--r-pill); transition: background-color .2s, box-shadow .2s, transform .2s var(--spring); }
+.me:hover { background: var(--glass-hi); box-shadow: var(--lift-hi); }
+.me:active { transform: scale(.96); }
+.me:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--accent); color: var(--accent-ink);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-row { display: flex; align-items: center; gap: var(--s-5); margin-bottom: var(--s-5); }
+.pf-avatar { width: 88px; height: 88px; font-size: 34px; font-family: var(--display); font-stretch: 125%; box-shadow: 0 0 0 4px #fff, var(--lift); }
+.pf-btns { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 .status { color: var(--ink-2); font-size: var(--t-xs); }
 
@@ -323,10 +333,18 @@ select.pick { padding: 8px 12px; border-radius: var(--r-pill); border: 1px solid
 .survey-body.swap > *:nth-child(4) { animation-delay: .12s; }
 
 /* ---------- Cliff: hangs from the HangTime logo by a rope ---------- */
-.mascot { position: fixed; left: 2px; top: 48px; z-index: 31; width: 96px; pointer-events: none; }
+.mascot { position: fixed; left: 2px; top: 66px; z-index: 31; width: 96px; pointer-events: none; }
+.branch { position: absolute; left: 0; top: 0; width: 214px; height: 40px; overflow: visible; z-index: 2; }
+.branch .limb { fill: none; stroke: #6f4a2a; stroke-width: 8; stroke-linecap: round; }
+.branch .limb-hi { fill: none; stroke: #8d6238; stroke-width: 2.5; stroke-linecap: round; opacity: .8; }
+.branch .bark { fill: none; stroke: #4e321b; stroke-width: 1.3; stroke-linecap: round; }
+.branch .twig { fill: none; stroke: #6f4a2a; stroke-width: 3; stroke-linecap: round; }
+.branch .leaf { stroke: var(--ink); stroke-width: 1.2; }
+.branch .l1, .branch .l3 { fill: #8fbf6a; } .branch .l2, .branch .l4 { fill: #b9d98f; }
+.branch .knot rect { fill: #cfa66d; stroke: #3b2416; stroke-width: 1.4; }
 .mascot .swing, .mascot .cliff-bubble { pointer-events: auto; }
-.swing { position: relative; width: 96px; display: flex; flex-direction: column; transform-origin: 57px 0; animation: sway 5.5s ease-in-out infinite; }
-.rope { height: 230px; margin-left: 53.4px; width: 7.7px; border: 1.6px solid #3b2416; border-top: 0; border-bottom: 0; background: #cfa66d; }
+.swing { position: relative; width: 96px; display: flex; flex-direction: column; transform-origin: 57px 0; animation: sway 5.5s ease-in-out infinite; margin-top: 12px; }
+.rope { height: 200px; margin-left: 53.4px; width: 7.7px; border: 1.6px solid #3b2416; border-top: 0; border-bottom: 0; background: #cfa66d; }
 .cliff-art { width: 96px; cursor: pointer; outline: none; margin-top: -1px; }
 .cliff-art:focus-visible { outline: 2px solid var(--accent-text); border-radius: 8px; }
 .cliff-art svg { width: 96px; height: auto; display: block; }
@@ -336,7 +354,7 @@ select.pick { padding: 8px 12px; border-radius: var(--r-pill); border: 1px solid
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 @keyframes hop { 0% { transform: translateY(0); } 35% { transform: translateY(-12px) rotate(-4deg); } 70% { transform: translateY(2px); } 100% { transform: translateY(0); } }
 
-.cliff-bubble { position: absolute; left: 104px; top: 230px; width: 380px; border-radius: var(--r-l); padding: 18px 20px 16px; background: var(--glass-hi);
+.cliff-bubble { position: absolute; left: 104px; top: 214px; width: 380px; border-radius: var(--r-l); padding: 18px 20px 16px; background: var(--glass-hi);
                 opacity: 0; transform: translateX(-8px) scale(.97); transform-origin: left top; pointer-events: none;
                 transition: opacity .2s, transform .3s var(--spring); }
 .cliff-bubble.on { opacity: 1; transform: none; pointer-events: auto; }

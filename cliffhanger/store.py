@@ -140,6 +140,8 @@ def _migrate(con):
     _add_column(con, "cliffhangers", "done_ts", "REAL")          # he marked the next step done
     _add_column(con, "habits", "direction", "TEXT DEFAULT 'more'")   # 'more' = at least, 'less' = at most
     _add_column(con, "labels", "source", "TEXT DEFAULT 'you'")          # 'you' = set by hand, 'auto' = guessed
+    _add_column(con, "users", "avatar", "BLOB")                          # profile photo, kept on this Mac only
+    _add_column(con, "users", "avatar_type", "TEXT")
     con.execute("CREATE INDEX IF NOT EXISTS samples_user_ts ON samples(user_id, ts)")
     con.commit()
 
@@ -158,6 +160,41 @@ def get_setting(con, key, default=None):
 def set_setting(con, key, value):
     con.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, None if value is None else str(value)))
+    con.commit()
+
+
+AVATAR_MAX = 1_000_000                      # bytes; the app shrinks photos to 256 px before sending
+AVATAR_TYPES = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"RIFF": "image/webp"}
+
+
+def set_avatar(con, uid, data):
+    """Save a profile photo after checking it really is a PNG, JPEG or WebP image."""
+    if not data or len(data) > AVATAR_MAX:
+        raise ValueError("Photo is too large. Try a smaller one.")
+    kind = next((t for magic, t in AVATAR_TYPES.items() if data.startswith(magic)), None)
+    if kind == "image/webp" and data[8:12] != b"WEBP":
+        kind = None
+    if not kind:
+        raise ValueError("Use a PNG, JPEG or WebP photo.")
+    con.execute("UPDATE users SET avatar = ?, avatar_type = ? WHERE id = ?", (data, kind, uid))
+    con.commit()
+
+
+def get_avatar(con, uid):
+    row = con.execute("SELECT avatar, avatar_type FROM users WHERE id = ?", (uid,)).fetchone()
+    return (bytes(row[0]), row[1]) if row and row[0] else (None, None)
+
+
+def clear_avatar(con, uid):
+    con.execute("UPDATE users SET avatar = NULL, avatar_type = NULL WHERE id = ?", (uid,))
+    con.commit()
+
+
+def rename_user(con, uid, name):
+    name = str(name or "").strip()
+    if not name or len(name) > 60:
+        raise ValueError("Name must be 1 to 60 characters.")
+    con.execute("UPDATE users SET name = ? WHERE id = ?", (name, uid))
     con.commit()
 
 

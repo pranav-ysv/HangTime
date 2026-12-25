@@ -27,12 +27,16 @@ needs a signed-in session (HttpOnly cookie).
   GET  /api/cliffhanger/current  the next step he left and hasn't marked done
   POST /api/cliffhanger/done   {id}
   POST /api/habits/update      {id, name, match_kind, match_value, min_minutes, start_hour, end_hour, direction}
+  GET  /api/me/avatar  POST /api/me/avatar {data_url}  POST /api/me/avatar/remove   profile photo
+  POST /api/me {name}           change the account's name
   GET  /api/survey  POST /api/survey   setup answers {uses, pulls, hopes}; saving re-sorts apps automatically
   GET  /api/prefs  POST /api/prefs   per-account choices (welcome tour seen, how chatty Cliff is)
   GET  /api/settings  POST /api/settings   Mac-wide settings (break rules, reminders, privacy lists, pause)
   GET  /api/export             download everything stored for this account (JSON)
   POST /api/delete             {what: "data" | "account", confirm: "<email>"}
 """
+import base64
+import binascii
 import json
 import mimetypes
 import threading
@@ -54,6 +58,7 @@ STATIC = HERE / "static"
 COOKIE = "ch_session"
 PREFS = {"onboarded": "", "cliff_mode": "normal"}     # per-account choices and their defaults
 MAX_BODY = 64 * 1024
+MAX_PHOTO_BODY = 1_500_000            # a profile photo, base64-encoded
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -85,7 +90,8 @@ class Handler(BaseHTTPRequestHandler):
         return {"Set-Cookie": f"{COOKIE}={'' if clear else token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}"}
 
     def _body(self):
-        length = min(int(self.headers.get("Content-Length", 0) or 0), MAX_BODY)
+        limit = MAX_PHOTO_BODY if urlparse(self.path).path == "/api/me/avatar" else MAX_BODY
+        length = min(int(self.headers.get("Content-Length", 0) or 0), limit)
         try:
             return json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
@@ -122,7 +128,13 @@ class Handler(BaseHTTPRequestHandler):
             uid = user["id"]
             p = url.path
             if p == "/api/me":
-                self._json({**user, "tracking": store.active_user(con) == uid})
+                self._json({**user, "tracking": store.active_user(con) == uid,
+                            "has_avatar": store.get_avatar(con, uid)[0] is not None})
+            elif p == "/api/me/avatar":
+                data, kind = store.get_avatar(con, uid)
+                if not data:
+                    return self._json({"error": "no photo"}, 404)
+                self._send(200, data, kind)
             elif p == "/api/status":
                 n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM samples WHERE user_id = ?", (uid,)).fetchone()
                 self._json({"samples": n, "last_ts": last, "tracking": store.active_user(con) == uid})
@@ -235,6 +247,22 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"ok": True})
                 elif path == "/api/labels":
                     store.set_label(con, uid, data["kind"], data["value"], data["label"])
+                    self._json({"ok": True})
+                elif path == "/api/me":
+                    store.rename_user(con, uid, data.get("name"))
+                    self._json({"ok": True})
+                elif path == "/api/me/avatar":
+                    raw = str(data.get("data_url", ""))
+                    if not raw.startswith("data:image/") or ";base64," not in raw:
+                        return self._json({"error": "Use a PNG, JPEG or WebP photo."}, 400)
+                    try:
+                        blob = base64.b64decode(raw.split(";base64,", 1)[1], validate=True)
+                    except (ValueError, binascii.Error):
+                        return self._json({"error": "That photo couldn't be read."}, 400)
+                    store.set_avatar(con, uid, blob)
+                    self._json({"ok": True})
+                elif path == "/api/me/avatar/remove":
+                    store.clear_avatar(con, uid)
                     self._json({"ok": True})
                 elif path == "/api/survey":
                     a = autolabel.save_answers(con, uid, data)
